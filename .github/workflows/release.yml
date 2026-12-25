@@ -25,12 +25,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A commit that ci.yml has already passed on its work branch is not checked a second time (3.13.0): master is moved to
+  # that very commit. Anything else on master gets the harness and the emulator here.
+  checked:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      green: ${{ steps.ci.outputs.green }}
+    steps:
+      - name: Has CI passed this commit?
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUNS=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success&event=push" --jq .total_count)
+          echo "Successful CI runs of $GITHUB_SHA: $RUNS"
+          echo "green=$([[ "$RUNS" -gt 0 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
   harness:
+    needs: checked
+    if: needs.checked.outputs.green != 'true'
     uses: ./.github/workflows/harness.yml
   ui-checks:
+    needs: checked
+    if: needs.checked.outputs.green != 'true'
     uses: ./.github/workflows/ui-checks.yml
   release:
-    needs: [ui-checks, harness]
+    needs: [checked, harness, ui-checks]
+    # The checks may be skipped only because CI was green; a failed or cancelled one stops the release.
+    if: >-
+      !cancelled() && needs.checked.result == 'success' &&
+      (needs.checked.outputs.green == 'true' || (needs.harness.result == 'success' && needs.ui-checks.result == 'success'))
     runs-on: ubuntu-latest
 
     steps:
@@ -85,12 +110,9 @@ jobs:
           printf '\nBuilt from %s.\n' "$GITHUB_SHA" >> release-notes.md
           cat release-notes.md
 
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
-
-      - name: Build Debug APK
-        # Not debuggable, as published (3.4.0; see app/build.gradle.kts).
-        run: ./gradlew assembleDebug -Pforgegen.publish
+      - name: Run unit tests and build the APK
+        # In one go, so the code is compiled once. Not debuggable, as published (3.4.0; see app/build.gradle.kts).
+        run: ./gradlew testDebugUnitTest assembleDebug -Pforgegen.publish
 
       - name: Sign with ForgeGen's key
         # Stops the job, before anything is published, when a secret is missing or the signature is not as expected.

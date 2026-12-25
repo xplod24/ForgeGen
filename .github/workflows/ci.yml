@@ -18,7 +18,7 @@ jobs:
   ui-checks:
     uses: ./.github/workflows/ui-checks.yml
   build:
-    needs: [ui-checks, harness]
+    # Side by side with the checks (3.13.0): all three must be green, but none waits for another.
     runs-on: ubuntu-latest
 
     steps:
@@ -35,12 +35,9 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
-
-      - name: Build Debug APK
-        # Not debuggable, as published (3.4.0; see app/build.gradle.kts).
-        run: ./gradlew assembleDebug -Pforgegen.publish
+      - name: Run unit tests and build the APK
+        # In one go, so the code is compiled once. Not debuggable, as published (3.4.0; see app/build.gradle.kts).
+        run: ./gradlew testDebugUnitTest assembleDebug -Pforgegen.publish
 
       - name: Sign with ForgeGen's key
         # As release.yml signs the published APK, so a missing or wrong secret shows before master. Pull

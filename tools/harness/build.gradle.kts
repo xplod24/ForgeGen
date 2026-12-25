@@ -68,6 +68,9 @@ sourceSets {
 tasks.test {
     // Managers are process-wide singletons (objects): give every test class a fresh JVM.
     forkEvery = 1
+    // Four classes at a time (3.13.0): most of their time is waiting (retries, pings), not computing, so the timing
+    // holds. 12 minutes became 4 on four cores; "-Pforks=1" runs them one by one.
+    maxParallelForks = (findProperty("forks") as String?)?.toInt() ?: Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
     testLogging {
         events("passed", "failed", "skipped")
         showStandardStreams = true

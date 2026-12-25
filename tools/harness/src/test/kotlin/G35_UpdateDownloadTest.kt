@@ -169,6 +169,8 @@ class G35_UpdateDownloadTest {
         assertEquals("9.9.9", TestApp.vm.readyUpdate.value?.versionName)
         onMain { TestApp.vm.installUpdate { sentBack++ } }
         awaitUntil("again", 10_000) { sentBack == 2 }
+        // Its install writes this a moment after the app stepped aside: let it end, or it lands in the next scenario.
+        awaitUntil("installing again", 10_000) { prefs.getString("installing_version", null) == "9.9.9" }
         SelfUpdate.setInstalling(null)
     }
 
