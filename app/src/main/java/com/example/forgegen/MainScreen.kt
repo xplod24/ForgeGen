@@ -58,7 +58,9 @@ fun MainScreen(
     val appState = viewModel.appState.collectAsStateWithLifecycle()
     // Every typed character changes the state (3.4.0): the cards below the prompt get it without the prompts, so they
     // are not drawn again while a prompt is typed.
-    val generationState by remember { derivedStateOf { appState.value.withoutPrompts() } }
+    // The policy keeps the same object while nothing else changed (3.13.0): without it every letter made a new, equal one,
+    // and the cards, which compare the object itself, were drawn again after all.
+    val generationState by remember { derivedStateOf(structuralEqualityPolicy()) { appState.value.withoutPrompts() } }
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val searchEndsAt by viewModel.searchEndsAt.collectAsStateWithLifecycle()
     val pingMs by viewModel.pingMs.collectAsStateWithLifecycle()
