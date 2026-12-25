@@ -175,5 +175,10 @@ class SettingsNavigationUiTest {
 
         compose.onNodeWithText("Forge").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(ThemeStyle.FORGE.name, viewModel.config.value.themeStyle) }
+
+        // Wiping the settings takes the picture along: "My Picture" asks for one again instead of showing nothing.
+        viewModel.wipeSettings()
+        assertNull(ThemePicture.load(context))
+        assertEquals(0L, ThemePicture.version(context).value)
     }
 }

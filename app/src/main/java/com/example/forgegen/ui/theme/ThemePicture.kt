@@ -71,6 +71,12 @@ object ThemePicture {
             }
         }
 
+    /** Deletes the picture ("Wipe" in the settings): the theme asks for one again. */
+    fun forget(context: Context) {
+        file(context).parentFile?.deleteRecursively()
+        versions.value = 0L
+    }
+
     /** The picture for the screen, kept in the graphics memory; null without one. */
     fun load(context: Context): ImageBitmap? =
         try {
