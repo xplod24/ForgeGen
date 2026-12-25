@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -169,7 +170,8 @@ class SettingsNavigationUiTest {
         assertTrue("its red: $color", color != null && (color shr 16 and 0xFF) > 200 && (color and 0xFF) < 120)
         assertNotNull(ThemePicture.load(context))
         viewModel.saveConfig(viewModel.config.value.copy(themeHero = ThemeHero.MY_PICTURE.name, themePictureColor = color!!))
-        compose.onNodeWithText("Colors from the Picture").assertExists()
+        // Saved from the test's own thread, so the screen follows a moment later.
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Colors from the Picture").fetchSemanticsNodes().isNotEmpty() }
         screenshot("theme-picture")
         assertNull("no picture in a file that is none", runBlocking { ThemePicture.use(context, File(context.cacheDir, "missing.png")) })
 

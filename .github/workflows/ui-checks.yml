@@ -46,6 +46,20 @@ jobs:
           print(f"::notice::Emulator: {len(ran)} of {len(cases)} tests ran, {len(own)} of them with the test CA")
           assert len(own) == 2, "OwnCertificateDeviceTest was skipped: is the test CA installed?"
           PY
+      - name: Which tests failed, and why
+        # In the log and as annotations: the report itself is only in the artifact below.
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as xml
+          for f in glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True):
+              for case in xml.parse(f).iter("testcase"):
+                  for failure in case.findall("failure"):
+                      text = failure.text or ""
+                      print(text[:4000])
+                      ours = [line.strip() for line in text.splitlines() if "com.example.forgegen" in line][:3]
+                      print("::error::" + "%0A".join([f"{case.get('classname')}.{case.get('name')}", *text.splitlines()[:4], *ours]))
+          PY
       - name: Save screenshots and test reports
         if: always()
         uses: actions/upload-artifact@v7
