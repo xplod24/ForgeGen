@@ -385,7 +385,7 @@ class ForgeViewModel(
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                "No answer (${e.message ?: e.javaClass.simpleName})"
+                noAnswerReason(e)
             }
         }
 
@@ -1028,5 +1028,19 @@ class ForgeViewModel(
                 _unloadingModel.value = false
             }
         }
+    }
+}
+
+/**
+ * Why a test of the server got no answer. A certificate whose CA the phone does not know gets its own text (3.12.0):
+ * Android's message ("Trust anchor for certification path not found.") does not say what to do about it.
+ */
+internal fun noAnswerReason(error: Exception): String {
+    val causes = generateSequence<Throwable>(error) { it.cause }
+    val unknownCa = causes.any { "Trust anchor for certification path not found" in it.message.orEmpty() }
+    return if (unknownCa) {
+        "The phone does not trust this server's certificate. Install its CA certificate in Android's security settings."
+    } else {
+        "No answer (${error.message ?: error.javaClass.simpleName})"
     }
 }

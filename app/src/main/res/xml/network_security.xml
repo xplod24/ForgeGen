@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- The user's own server (3.12.0): plain http on the home network, or https with a certificate of the owner's own
+         CA installed in Android's settings. Without "user" here Android trusts such a certificate only in browsers.
+         "user" also keeps Android 17 from asking certificates of a private CA for public transparency logs. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+    <!-- Updates come from GitHub: only the system's certificates count there. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
