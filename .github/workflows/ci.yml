@@ -39,6 +39,9 @@ jobs:
         # In one go, so the code is compiled once. Not debuggable, as published (3.4.0; see app/build.gradle.kts).
         run: ./gradlew testDebugUnitTest assembleDebug -Pforgegen.publish
 
+      - name: Add the install profile
+        run: bash tools/add-install-profile.sh app/build/outputs/apk/debug/app-debug.apk
+
       - name: Sign with ForgeGen's key
         # As release.yml signs the published APK, so a missing or wrong secret shows before master. Pull
         # requests get no secrets from forks, so only pushes check it.

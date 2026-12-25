@@ -114,6 +114,10 @@ jobs:
         # In one go, so the code is compiled once. Not debuggable, as published (3.4.0; see app/build.gradle.kts).
         run: ./gradlew testDebugUnitTest assembleDebug -Pforgegen.publish
 
+      - name: Add the install profile
+        if: steps.version.outputs.publish == 'true'
+        run: bash tools/add-install-profile.sh app/build/outputs/apk/debug/app-debug.apk
+
       - name: Sign with ForgeGen's key
         # Stops the job, before anything is published, when a secret is missing or the signature is not as expected.
         if: steps.version.outputs.publish == 'true'

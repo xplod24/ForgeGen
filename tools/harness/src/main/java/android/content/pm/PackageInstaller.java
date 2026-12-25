@@ -15,12 +15,18 @@ public class PackageInstaller {
         public void setRequestUpdateOwnership(boolean own) { }
     }
     public static class Session implements java.io.Closeable {
-        public OutputStream openWrite(String name, long offset, long length) throws IOException { return new java.io.ByteArrayOutputStream(); }
+        public OutputStream openWrite(String name, long offset, long length) throws IOException {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            written.put(name, out);
+            return out;
+        }
         public void fsync(OutputStream out) throws IOException { }
         public void commit(IntentSender sender) { }
         @Override public void close() { }
     }
-    public int createSession(SessionParams params) throws IOException { return 1; }
+    /** The files of the latest session, by name. */
+    public static final java.util.Map<String, java.io.ByteArrayOutputStream> written = new java.util.concurrent.ConcurrentHashMap<>();
+    public int createSession(SessionParams params) throws IOException { written.clear(); return 1; }
     public Session openSession(int id) throws IOException { return new Session(); }
     public void abandonSession(int id) { }
 }

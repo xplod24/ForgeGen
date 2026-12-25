@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 import java.security.MessageDigest
+import java.util.zip.ZipFile
 
 /* ============================================================================
  * SELF UPDATE (2.0.2)
@@ -44,6 +45,9 @@ import java.security.MessageDigest
  *   its SHA-256 matches the release (readyUpdate), and only then "Install" sends the app to the background and hands
  *   the file to PackageInstaller (installing until the app is replaced or the system says why not). One tap used to
  *   do both, and the card offered it again while the install waited, so each tap started another install.
+ * - The release's APK carries its own install profile (3.13.0, tools/add-install-profile.sh). Android reads one only when
+ *   it comes in the install session ("base.dm"), and compiles the app at once then; without it an app from outside the
+ *   Play Store runs uncompiled until the phone has charged idle for a night.
  * ============================================================================ */
 object SelfUpdate {
     private const val TAG = "SelfUpdate"
@@ -66,6 +70,10 @@ object SelfUpdate {
     private const val KEY_AUTO_CHECK_DAY = "auto_check_day"
     private const val KEY_OFFER = "offered_update"
     private val gson = com.google.gson.Gson()
+
+    // This phone refused an install profile once (3.13.0): updates go without it from then on.
+    private const val KEY_NO_PROFILE = "install_without_profile"
+    private const val PROFILE_ENTRY = "assets/dexopt/base.dm"
 
     // "<versionCode>:<file length>" of the downloaded update whose SHA-256 matched the release.
     private const val KEY_READY = "ready_update"
@@ -321,6 +329,17 @@ object SelfUpdate {
 
     // ---------------------------------------------------------------------------------------------- install
 
+    /** The install profile inside [apk]; null when it carries none (releases before 3.13.0) or this phone refuses them. */
+    private fun installProfile(
+        context: Context,
+        apk: File,
+    ): ByteArray? {
+        if (prefs(context).getBoolean(KEY_NO_PROFILE, false)) return null
+        return runCatching {
+            ZipFile(apk).use { zip -> zip.getEntry(PROFILE_ENTRY)?.let { zip.getInputStream(it).use { input -> input.readBytes() } } }
+        }.getOrNull()
+    }
+
     /**
      * Installs [apk] (a newer version of this app) with PackageInstaller: without asking on Android 12+ where the
      * system allows it; otherwise UpdateStatusReceiver gets the system's confirmation screen to show. Installing ends
@@ -348,6 +367,12 @@ object SelfUpdate {
                 session.openWrite("base.apk", 0, apk.length()).use { out ->
                     apk.inputStream().use { it.copyTo(out) }
                     session.fsync(out)
+                }
+                installProfile(context, apk)?.let { profile ->
+                    session.openWrite("base.dm", 0, profile.size.toLong()).use { out ->
+                        out.write(profile)
+                        session.fsync(out)
+                    }
                 }
                 prefs(context).edit().putString(KEY_INSTALLING, versionName).apply()
                 val status =
@@ -430,6 +455,8 @@ object SelfUpdate {
         message: String?,
     ) {
         prefs(context).edit().remove(KEY_INSTALLING).apply()
+        // An update must never fail for its profile: the next try goes without one.
+        if (message?.contains("DEX_METADATA") == true) prefs(context).edit().putBoolean(KEY_NO_PROFILE, true).apply()
         // The card offers "Install" again (the downloaded file stays ready).
         setInstalling(null)
         val text = message ?: "The system did not install the update."

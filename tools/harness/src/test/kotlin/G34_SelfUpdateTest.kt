@@ -296,4 +296,55 @@ class G34_SelfUpdateTest {
         assertEquals("schedule ${24 * 60 * 60 * 1000L}", scheduler.log.last())
         assertEquals(3, scheduler.log.size)
     }
+
+    /** An APK (a zip) of [entries], as a release's file on the phone. */
+    private fun apkOf(vararg entries: Pair<String, ByteArray>): java.io.File {
+        val file = java.io.File.createTempFile("update", ".apk").apply { deleteOnExit() }
+        java.util.zip.ZipOutputStream(file.outputStream()).use { zip ->
+            entries.forEach { (name, bytes) ->
+                zip.putNextEntry(java.util.zip.ZipEntry(name))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+        }
+        return file
+    }
+
+    private fun installed() = PackageInstaller.written.mapValues { it.value.toByteArray().toList() }
+
+    private fun failInstall(message: String) =
+        UpdateStatusReceiver().onReceive(
+            app,
+            Intent(SelfUpdate.ACTION_INSTALL_STATUS).apply {
+                extras[PackageInstaller.EXTRA_STATUS] = PackageInstaller.STATUS_FAILURE
+                putExtra(PackageInstaller.EXTRA_STATUS_MESSAGE, message)
+            },
+        )
+
+    @Test fun `13 the profile an update carries goes to Android with it, so the app is compiled at once`() {
+        val profile = ByteArray(15_000) { (it * 7 % 251).toByte() }
+        val update = apkOf("classes.dex" to ByteArray(500), "assets/dexopt/base.dm" to profile)
+        SelfUpdate.install(app, update, "2.0.2")
+        assertEquals(mapOf("base.apk" to update.readBytes().toList(), "base.dm" to profile.toList()), installed())
+    }
+
+    @Test fun `14 a release without a profile is installed as before`() {
+        val update = apkOf("classes.dex" to ByteArray(500))
+        SelfUpdate.install(app, update, "2.0.2")
+        assertEquals(mapOf("base.apk" to update.readBytes().toList()), installed())
+    }
+
+    @Test fun `15 a phone that refuses the profile gets the next try without it`() {
+        val update = apkOf("classes.dex" to ByteArray(500), "assets/dexopt/base.dm" to ByteArray(100))
+        try {
+            failInstall("INSTALL_FAILED_INSUFFICIENT_STORAGE")
+            SelfUpdate.install(app, update, "2.0.2")
+            assertEquals("another reason changes nothing", setOf("base.apk", "base.dm"), installed().keys)
+            failInstall("INSTALL_FAILED_BAD_DEX_METADATA: Failed to validate base.dm")
+            SelfUpdate.install(app, update, "2.0.2")
+            assertEquals(setOf("base.apk"), installed().keys)
+        } finally {
+            prefs.edit().remove("install_without_profile").apply()
+        }
+    }
 }
