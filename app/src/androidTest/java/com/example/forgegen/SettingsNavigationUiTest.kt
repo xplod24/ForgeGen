@@ -10,16 +10,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -129,6 +132,19 @@ class SettingsNavigationUiTest {
         }
     }
 
+    /** Moves the settings page (a lazy list: what is not on screen does not exist yet) to the part with [text]. */
+    private fun reveal(text: String) =
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text) or hasAnyDescendant(hasText(text)))
+
+    /** Taps a tile in the [row] of that name; performScrollTo alone moves only the row, not the page. */
+    private fun pickTile(
+        tile: String,
+        row: String,
+    ) {
+        reveal(row)
+        compose.onNodeWithText(tile).performScrollTo().performClick()
+    }
+
     /** The theme picker on a real Android (3.13.0): each style at once, its own options, and a picture of the user's. */
     @Test fun aThemeIsPickedAndTheWholeAppFollows() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -148,18 +164,18 @@ class SettingsNavigationUiTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Appearance").performScrollTo().performClick()
 
-        compose.onNodeWithText("Vice").performScrollTo().performClick()
+        pickTile("Vice", row = "Style")
         compose.runOnIdle { assertEquals(ThemeStyle.VICE.name, viewModel.config.value.themeStyle) }
-        compose.onNodeWithText("Moving Background").assertExists()
+        reveal("Moving Background")
         screenshot("theme-vice")
 
-        compose.onNodeWithText("Elemental").performScrollTo().performClick()
-        compose.onNodeWithText("Water").performScrollTo().performClick()
+        pickTile("Elemental", row = "Style")
+        pickTile("Water", row = "Element")
         compose.runOnIdle { assertEquals(ThemeElement.WATER.name, viewModel.config.value.themeElement) }
         screenshot("theme-water")
 
-        compose.onNodeWithText("AnimeHero").performScrollTo().performClick()
-        compose.onNodeWithText("Kitsune").performScrollTo().performClick()
+        pickTile("AnimeHero", row = "Style")
+        pickTile("Kitsune", row = "Hero")
         compose.runOnIdle { assertEquals(ThemeHero.KITSUNE.name, viewModel.config.value.themeHero) }
         screenshot("theme-kitsune")
 
@@ -171,11 +187,11 @@ class SettingsNavigationUiTest {
         assertNotNull(ThemePicture.load(context))
         viewModel.saveConfig(viewModel.config.value.copy(themeHero = ThemeHero.MY_PICTURE.name, themePictureColor = color!!))
         // Saved from the test's own thread, so the screen follows a moment later.
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Colors from the Picture").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { runCatching { reveal("Colors from the Picture") }.isSuccess }
         screenshot("theme-picture")
         assertNull("no picture in a file that is none", runBlocking { ThemePicture.use(context, File(context.cacheDir, "missing.png")) })
 
-        compose.onNodeWithText("Forge").performScrollTo().performClick()
+        pickTile("Forge", row = "Style")
         compose.runOnIdle { assertEquals(ThemeStyle.FORGE.name, viewModel.config.value.themeStyle) }
 
         // Wiping the settings takes the picture along: "My Picture" asks for one again instead of showing nothing.
