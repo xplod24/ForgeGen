@@ -45,11 +45,12 @@ tools/
      | awk '/Class descriptor  : .Lcom\/example\/forgegen\/SavedSession;/{f=1} f&&/name          :/{print} f&&/Direct methods/{exit}'; done
    ```
    `MEMORY.md` ("R8 rules") lists the deeper check for risky changes.
-6. **Commit and push the work branch.** `ci.yml` runs the harness and the emulator checks side by side, then the unit
-   tests and the signed publish build (about 20 minutes; it skips pushes that change only `*.md`).
+6. **Commit and push the work branch.** `ci.yml` runs the harness, the emulator checks and the unit tests with the
+   signed publish build side by side (about 7 minutes; it skips pushes that change only `*.md`).
 7. **Fast-forward master** once CI is green: `git push origin <branch>:master` (only when master is an ancestor of the
-   branch). `release.yml` runs the same checks again, tags `v<version>` and publishes `ForgeGen.apk` and `mapping.zip`
-   (about 20 minutes). Wait for both files at
+   branch). `release.yml` sees that CI passed this very commit and does not repeat the harness and the emulator checks
+   (any other commit on master gets them), tags `v<version>` and publishes `ForgeGen.apk` and `mapping.zip` (about 6
+   minutes). Wait for both files at
    `https://api.github.com/repos/xplod24/ForgeGen/releases/tags/v<version>` before telling the owner it is out.
 
 ## The JVM harness (`harness/`)
@@ -62,9 +63,10 @@ an in-process mock of the Forge server, without an emulator.
   stubs Room, Lifecycle and a few Compose types. Its Gradle build copies the app's own sources (the app's package,
   `gallery/` and `PromptTags.kt`) and some of its unit tests into `build/app-sources` at every run, so it always tests
   this checkout's code. Compose screens, activities and services are left out: the list is in `build.gradle.kts`.
-- **Run:** all of it: `./gradlew -p tools/harness test` (about 15 minutes); one class:
+- **Run:** all of it: `./gradlew -p tools/harness test` (about 4 minutes on four cores); one class:
   `./gradlew -p tools/harness test --tests 'com.example.forgegen.G17_GalleryTest'`. Every test class runs in a fresh
-  JVM (`forkEvery = 1`, the managers are process-wide objects). Results: `tools/harness/build/test-results/test/*.xml`;
+  JVM (`forkEvery = 1`, the managers are process-wide objects), up to four classes at a time (3.13.0): they mostly wait
+  (retries, pings), the processor is 70 % idle even so. `-Pforks=1` runs them one by one. Results: `tools/harness/build/test-results/test/*.xml`;
   read failures from there (the console output is long).
 - **Two classes need data that is not in the repository** and are skipped without it: `G29_DebugModeTest` needs
   `FORGEGEN_DEBUG_PASSWORD` (the owner's debug password, never written into a file) and `G38_TagSuggestionsTest` needs
@@ -107,7 +109,7 @@ Robolectric draws the real Compose screens on the JVM, and `ShotTest` saves each
   another, and run `python3 tools/scripts/cmpshots.py <before> <after>`: unchanged screens must be identical, the
   changed ones are then looked at (crop and view them).
 - **Names:** the letters roughly follow the releases (`o*`/`p*` 3.0.0, `q*`/`r*` 3.0.0-4, `s*`/`t*` 3.0.1-3.1.0,
-  `u*`/`v*` 3.2.0-3.3.0, `k*`/`l*`/`f*` 3.4-3.5, `z0`-`z9` the settings pages after the 3.6.1 split, `z10`/`z11` the
+  `u*`/`v*` 3.2.0-3.3.0, `x*` the themes of 3.13.0, `k*`/`l*`/`f*` 3.4-3.5, `z0`-`z9` the settings pages after the 3.6.1 split, `z10`/`z11` the
   gallery's tag search). Add a test for each new screen or state.
 - **Tips:** a click needs `compose.onNode(...).performClick()` then `compose.mainClock.autoAdvance = true;
   compose.waitForIdle()` before `save(...)`, or the shot shows the screen before the click. The rig's copy keeps its own
@@ -123,6 +125,8 @@ Robolectric draws the real Compose screens on the JVM, and `ShotTest` saves each
   changes.
 - A state worked out in the background (`combine(...).stateIn(...)`) passes through values in between: G50 waited for
   "a suggestion" and once read the one for four jobs instead of five. Wait for the value the test is about.
+- A scenario must wait for the end of what it started: G35's fourth one left an install running that wrote its flag
+  into the fifth (found when the classes began to run side by side).
 - The rig's `o7_server_dialog` does not render (Compose never gets idle there); it was so before 3.7.0 too. Its text is
   covered by `OwnCertificateTest`, look at the dialog on a phone.
 - Room `@Query` strings in Kotlin: `ESCAPE '\\'` in the source is one backslash in SQL; don't double it again.

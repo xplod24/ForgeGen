@@ -146,7 +146,9 @@ progress and browses the results, at home on the same Wi-Fi or from anywhere thr
   Automatically (off by default) installs new versions in the background where Android allows it, never while the
   queue works or while you use the app. After an update the app goes on where you left it (the session's images, a
   paused queue and its progress) and a "What's New" bar offers the release notes.
-- Light, dark or system theme.
+- **Themes:** the plain Forge look, **Vice** (a neon sunset over the coast), **Elemental** (fire, water, earth or air)
+  and **AnimeHero** (three original heroes or your own picture, with buttons in its color), each light or dark, with a
+  background that moves a little and rests while the queue works.
 - The license, its full text and a link to the source code in Settings > Updates > License.
 
 ## Requirements
@@ -228,7 +230,7 @@ cd ForgeGen
 ./gradlew assembleDebug                      # development build (debuggable, not shrunk, version "x.y.z-DEBUG")
 ./gradlew assembleDebug -Pforgegen.publish   # as published: not debuggable, shrunk by R8
 ./gradlew testDebugUnitTest                  # unit tests
-./gradlew -p tools/harness test              # the app's logic against a mock Forge server (about 15 minutes)
+./gradlew -p tools/harness test              # the app's logic against a mock Forge server (about 4 minutes)
 java -jar ktlint.jar "app/src/**/*.kt"       # code style check
 ```
 
@@ -270,6 +272,7 @@ ForgeGen/
 │   └── ui/
 │       ├── screens/              gallery, queue, presets, wildcards, statistics
 │       │   └── settings/         the settings screen, one file per page
+│       ├── theme/                the themes: colors, the art drawn by code, your own picture
 │       └── components/           cards, pickers, top bars, dialogs, tag suggestion strip
 ├── app/src/test/                 JVM unit tests
 ├── app/src/androidTest/          screens and certificates on a real Android (an emulator in CI)
@@ -324,6 +327,9 @@ The exact versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.tom
   gallery.
 - [tagcomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) by DominikDoom, whose tag lists feed the
   suggestions.
+- [Yellowtail](https://fonts.google.com/specimen/Yellowtail) (Apache 2.0) and
+  [Bangers](https://fonts.google.com/specimen/Bangers) (SIL OFL 1.1), the lettering of two themes
+  ([licenses](app/src/main/assets/FONTS.md)).
 
 ## License
 

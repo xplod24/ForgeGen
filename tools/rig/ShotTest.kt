@@ -393,6 +393,12 @@ class ShotTest {
             Triple("ronin_light", AppConfig(themeStyle = "ANIME_HERO", themeHero = "RONIN"), false),
             Triple("mage", AppConfig(themeStyle = "ANIME_HERO", themeHero = "STAR_MAGE"), true),
             Triple("kitsune", AppConfig(themeStyle = "ANIME_HERO", themeHero = "KITSUNE"), true),
+            Triple("fire_light", AppConfig(themeStyle = "ELEMENTAL", themeElement = "FIRE"), false),
+            Triple("water_light", AppConfig(themeStyle = "ELEMENTAL", themeElement = "WATER"), false),
+            Triple("earth", AppConfig(themeStyle = "ELEMENTAL", themeElement = "EARTH"), true),
+            Triple("air_light", AppConfig(themeStyle = "ELEMENTAL", themeElement = "AIR"), false),
+            Triple("mage_light", AppConfig(themeStyle = "ANIME_HERO", themeHero = "STAR_MAGE"), false),
+            Triple("kitsune_light", AppConfig(themeStyle = "ANIME_HERO", themeHero = "KITSUNE"), false),
         )
 
     private fun themed(
@@ -431,6 +437,7 @@ class ShotTest {
     fun x1_themes_main() {
         val vm = vm()
         vm.saveConfig(vm.config.value.copy(mainOpenRows = emptyList()))
+        ForgeQueueManager.clearQueue()
         themed("x1_main", vm, "main") { MainScreen(viewModel = vm, navController = rememberNavController()) }
     }
 
@@ -445,6 +452,15 @@ class ShotTest {
         val vm = vm()
         seedTimeline()
         themed("x4_queue", vm, "queue", listOf("vice", "earth_light", "kitsune", "ronin_light")) { QueueScreen(vm, rememberNavController()) }
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-xhdpi")
+    fun x5_themes_gallery() {
+        val vm = galleryVm()
+        vm.selectGalleryTab(GalleryTab.GALLERY)
+        vm.openGallery(GalleryMode.NORMAL)
+        Thread.sleep(1_500)
+        themed("x5_gallery", vm, "gallery", listOf("vice", "ronin_light", "earth_light")) { GalleryScreen(vm, rememberNavController()) }
     }
 
     @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-xhdpi")

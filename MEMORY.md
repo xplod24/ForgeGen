@@ -565,6 +565,28 @@ This file maintains the ongoing memory, architectural decisions, and user prefer
   - **Tools in `tools/`** (see `tools/README.md`): the harness, the rig and the lint script were on the branch
     `codex-context`, and CI fetched the harness from a pinned commit there. The harness copies the app's sources by
     itself now (no links, no `relink.sh`).
+- **3.13.0 (minor "Feature", the owner's request 2026-12-25): themes, faster checks, a baseline profile.**
+  - **Themes:** `ThemeChoice.kt` (names and rules without Compose: `ThemeStyle` FORGE/VICE/ELEMENTAL/ANIME_HERO,
+    `ThemeElement`, `ThemeHero`, `PictureColor`), `AppConfig.themeStyle/themeElement/themeHero/themePictureDim/
+    themePictureColor/themeColorsFromPicture/themeMotion`; `themeMode` stays light/dark/system for every style.
+    `ui/theme/`: `ForgeStyle` (`forgeStyle(config, dark, hasPicture)`, `LocalForgeStyle`, `ForgeTheme`), `ThemeArt` (the
+    scenes on a 412 x 915 sheet that covers the screen from the bottom; `drift` moves), `ThemeBackdrop` (one backdrop
+    under the whole navigation), `ThemePicture`. In a styled scheme **`background` is transparent** (every Scaffold lets
+    the art through) and **`surface`, the cards' colour, is see-through**; dialogs and menus use the solid
+    surfaceContainer*. Text outside cards needs a ground: `ThemedLabel` puts it on a chip, `veilOf(route)` covers most of
+    the art on lists and settings. `ThemeTest` checks the contrast of every look over black, white and its own art: run
+    it for any new colour. FORGE is pixel for pixel the old look.
+  - **The art is ForgeGen's own, drawn by code:** no logos, characters or pictures of others (Vice only borrows the
+    mood of a Miami sunset). Known characters come in only as the user's own picture, which stays on the phone.
+  - **Motion** is drawn about 30 times a second in its own layer, read only while drawing; it rests while the queue
+    or the server works, in battery saver, with Android's animations off and off screen.
+  - **Fonts** `res/font/` yellowtail (Apache 2.0) and bangers (OFL), only for the name; licences in `assets/FONTS.md`.
+  - **Baseline profile:** `app/src/main/baselineProfiles/baseline-prof.txt` covers the app's whole package (8021 rules
+    in the APK instead of the libraries' 79 of ours; check with `profgen dumpProfile`). New code needs nothing.
+  - **`derivedStateOf` that is passed on needs `structuralEqualityPolicy()`:** without a policy a reader that runs for
+    another reason gets a new, equal object, and a card comparing the object itself is drawn again.
+  - **CI:** harness (4 classes at a time), emulator checks and build run side by side; release.yml skips the checks CI
+    has passed for the same commit.
 - **R8 rules (since 3.4.1; the owner confirmed the shrunk app works and made R8 permanent):** only the APK built with
   `-Pforgegen.publish` (release.yml, ci.yml) goes through R8 (setup in `app/build.gradle.kts`, rules in
   `app/proguard-rules.pro`). Android Studio builds, the unit tests, the JVM harness and the Robolectric rig all run
@@ -701,3 +723,11 @@ This file maintains the ongoing memory, architectural decisions, and user prefer
    Seed" in section 1).
 6. **Default options per model**: done in 3.0.0 ("Use Model Defaults" in the model's settings, off unless switched on).
    Released together with the main screen redesign (the owner's pick "A") and the What's New bar as the major 3.0.0.
+7. **"Telefon" (generating on the phone)**: set aside by the owner on 2026-12-25 ("kiedyś tam"). Real Forge cannot run
+   in the app (PyTorch on a phone has only the processor, about 7 GB of weights, and Android forbids an app of our target
+   SDK to run downloaded programs). What works is an engine with Forge's API on the phone, used as one more server
+   profile: **Metheus** (GPL-3.0, github.com/Pixfanthav/Metheus) draws SDXL on the NPU of Snapdragon 8 Gen 2 or newer
+   and answers `/sdapi/v1/txt2img`, `progress` and `sd-models` on 127.0.0.1:8081; a stand-in with its answers worked
+   with ForgeGen in the harness unchanged (one image a job; no gallery, live preview, negative prompt or LoRAs through
+   it). About 2 minutes an image is expected on the owner's S24 Ultra, not measured yet. Slower: stable-diffusion.cpp (MIT),
+   whose server has the same API. First step when it comes back: the owner's test with Metheus.

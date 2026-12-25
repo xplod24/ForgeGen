@@ -3,6 +3,10 @@ package com.example.forgegen
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -26,6 +31,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -118,5 +126,54 @@ class SettingsNavigationUiTest {
             assertEquals("main", nav.currentDestination?.route)
             assertEquals("Keep this prompt when returning from settings", viewModel.appState.value.positivePrompt)
         }
+    }
+
+    /** The theme picker on a real Android (3.13.0): each style at once, its own options, and a picture of the user's. */
+    @Test fun aThemeIsPickedAndTheWholeAppFollows() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        lateinit var nav: NavHostController
+        compose.setContent {
+            val config by viewModel.config.collectAsState()
+            val picture by ThemePicture.version(context).collectAsState()
+            val style = remember(config, picture) { forgeStyle(config, dark = true, hasPicture = picture != 0L) }
+            ForgeTheme(style) {
+                Surface(color = style.solid, contentColor = MaterialTheme.colorScheme.onBackground) {
+                    if (style.hasBackdrop) ThemeBackdrop(style, moving = true)
+                    nav = rememberNavController()
+                    AppNavigation(viewModel, nav)
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Appearance").performScrollTo().performClick()
+
+        compose.onNodeWithText("Vice").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(ThemeStyle.VICE.name, viewModel.config.value.themeStyle) }
+        compose.onNodeWithText("Moving Background").assertExists()
+        screenshot("theme-vice")
+
+        compose.onNodeWithText("Elemental").performScrollTo().performClick()
+        compose.onNodeWithText("Water").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(ThemeElement.WATER.name, viewModel.config.value.themeElement) }
+        screenshot("theme-water")
+
+        compose.onNodeWithText("AnimeHero").performScrollTo().performClick()
+        compose.onNodeWithText("Kitsune").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(ThemeHero.KITSUNE.name, viewModel.config.value.themeHero) }
+        screenshot("theme-kitsune")
+
+        // A red picture: kept as a copy, its colour found, and shown behind the settings.
+        val red = Bitmap.createBitmap(600, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFC02030.toInt()) }
+        val file = File(context.cacheDir, "red.png").apply { outputStream().use { red.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val color = runBlocking { ThemePicture.use(context, file) }
+        assertTrue("its red: $color", color != null && (color shr 16 and 0xFF) > 200 && (color and 0xFF) < 120)
+        assertNotNull(ThemePicture.load(context))
+        viewModel.saveConfig(viewModel.config.value.copy(themeHero = ThemeHero.MY_PICTURE.name, themePictureColor = color!!))
+        compose.onNodeWithText("Colors from the Picture").assertExists()
+        screenshot("theme-picture")
+        assertNull("no picture in a file that is none", runBlocking { ThemePicture.use(context, File(context.cacheDir, "missing.png")) })
+
+        compose.onNodeWithText("Forge").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(ThemeStyle.FORGE.name, viewModel.config.value.themeStyle) }
     }
 }

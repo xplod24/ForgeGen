@@ -1,3 +1,20 @@
+## 3.13.0
+**Feature** · three new themes: Vice, Elemental and AnimeHero, and screens that run at full speed right after an update
+
+### New
+- **Themes:** Settings > Appearance > Theme shows every style as a small live preview. Each has a light and a dark version, and the art behind the screens is ForgeGen's own.
+- **Vice:** a neon sunset over a city by the sea, or a pastel beach by day, with gradient buttons and outlined cards.
+- **Elemental:** simple scenes and colors of fire, water, earth or air.
+- **AnimeHero:** a wallpaper with a Ronin, a Star Mage or a Kitsune, or **My Picture**: any image on the phone. With this theme on, the wallpaper button over a full-screen image in the gallery uses that image. Set how much the picture is dimmed and whether the buttons take its color.
+- **Moving Background:** sparks, petals, stars and the glittering sea move a little. It rests while the queue works, in battery saver and with Android's animations off, and has its own switch.
+
+### Changed
+- **Full speed right after an install or an update:** ForgeGen now tells Android which parts of it to prepare in advance. Before, only the libraries were prepared.
+- **Light, dark or as the phone** is now "Brightness" next to the styles, and works with all of them.
+
+### Fixed
+- **Typing a prompt** no longer draws the generation settings again with every letter.
+
 ## 3.12.0
 **Overhaul** · a lighter app without the Remote Vault and Bridge, and HTTPS with your own certificate on any server
 
