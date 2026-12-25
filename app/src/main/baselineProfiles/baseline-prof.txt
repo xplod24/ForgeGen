@@ -1,0 +1,6 @@
+# Compiled ahead when the app is installed or updated (3.13.0), like the profiles Compose brings along: without this file
+# only the libraries were, and the app's own screens ran slower until Android had watched them for a few days. An app
+# from outside the Play Store gets no profile from other users' phones, so it has to carry its own. H: hot, S: used at
+# the start, P: used soon after it, L: classes to load early.
+HSPLcom/example/forgegen/**;->**(**)**
+Lcom/example/forgegen/**;
