@@ -13,12 +13,12 @@ on:
       - '**.md'
 
 jobs:
-  legacy-harness:
-    uses: ./.github/workflows/legacy-harness.yml
-  vault-checks:
-    uses: ./.github/workflows/vault-checks.yml
+  harness:
+    uses: ./.github/workflows/harness.yml
+  ui-checks:
+    uses: ./.github/workflows/ui-checks.yml
   build:
-    needs: [vault-checks, legacy-harness]
+    needs: [ui-checks, harness]
     runs-on: ubuntu-latest
 
     steps:

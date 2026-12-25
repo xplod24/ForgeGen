@@ -1,0 +1,6 @@
+# Build output of the harness (./gradlew -p tools/harness).
+build/
+.gradle/
+.kotlin/
+# The root .gitignore drops *.txt as agents' temporary files; the rig's Gradle additions are kept.
+!*.txt

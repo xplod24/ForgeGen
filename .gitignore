@@ -22,9 +22,7 @@ local.properties
 *.py
 # ...but the repository's own tools are kept (e.g. tools/splash/gen_splash.py, which generates the splash).
 !/tools/**/*.py
-!/server/**/*.py
 *.txt
-!/docs/bridge/ZXING_*.txt
 __pycache__/
 old_*.kt
 init_*.kt
@@ -34,5 +32,5 @@ temp_*.kt
 # Kotlin compiler daemon logs
 .kotlin/
 
-# Pinned legacy harness is materialized by tools/legacy-harness.sh.
+# Local copies of the old agent context (its tools live in tools/ since 3.12.0).
 /agent-context/
