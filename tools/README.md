@@ -15,6 +15,7 @@ tools/
 │   └── cmpshots.py      compares two folders of screenshots pixel by pixel
 ├── splash/              generates the splash animation's drawables
 ├── full-check.sh        everything CI checks, one after another (needs an emulator or a phone)
+├── add-install-profile.sh  puts Gradle's install profile into the published APK, before it is signed (CI)
 └── sign-apk.sh          signs the published APK with ForgeGen's key (CI)
 ```
 
@@ -127,6 +128,9 @@ Robolectric draws the real Compose screens on the JVM, and `ShotTest` saves each
   "a suggestion" and once read the one for four jobs instead of five. Wait for the value the test is about.
 - A scenario must wait for the end of what it started: G35's fourth one left an install running that wrote its flag
   into the fifth (found when the classes began to run side by side).
+- An emulator test that fails without a reason, with "waiting for device" in the log, means that the emulator itself
+  died, not the app. CI therefore uses the SwANGLE renderer (see `ui-checks.yml`); do the same locally
+  (`emulator -gpu swangle_indirect`).
 - The rig's `o7_server_dialog` does not render (Compose never gets idle there); it was so before 3.7.0 too. Its text is
   covered by `OwnCertificateTest`, look at the dialog on a phone.
 - Room `@Query` strings in Kotlin: `ESCAPE '\\'` in the source is one backslash in SQL; don't double it again.

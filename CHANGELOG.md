@@ -1,5 +1,5 @@
 ## 3.13.0
-**Feature** · three new themes: Vice, Elemental and AnimeHero, and screens that run at full speed right after an update
+**Feature** · three new themes: Vice, Elemental and AnimeHero, and later updates that run at full speed at once
 
 ### New
 - **Themes:** Settings > Appearance > Theme shows every style as a small live preview. Each has a light and a dark version, and the art behind the screens is ForgeGen's own.
@@ -9,7 +9,7 @@
 - **Moving Background:** sparks, petals, stars and the glittering sea move a little. It rests while the queue works, in battery saver and with Android's animations off, and has its own switch.
 
 ### Changed
-- **Full speed right after an install or an update:** ForgeGen now tells Android which parts of it to prepare in advance. Before, only the libraries were prepared.
+- **Full speed right after an update:** starting with the next update, Android prepares ForgeGen while installing it. Settings then take about half the processor time and the start about a tenth less. Until now this waited until the phone had charged idle for a night.
 - **Light, dark or as the phone** is now "Brightness" next to the styles, and works with all of them.
 
 ### Fixed

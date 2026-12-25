@@ -281,6 +281,7 @@ ForgeGen/
 │   ├── rig/                      screenshots of the screens without a phone, database migration tests
 │   ├── scripts/                  ktlint on changed lines, screenshot comparison
 │   ├── splash/                   generates the splash animation
+│   ├── add-install-profile.sh    puts the install profile into the published APK, so updates run at full speed at once
 │   └── sign-apk.sh               signs the published APK with ForgeGen's key
 ├── .github/workflows/            ci.yml (work branches), release.yml (master) and the checks both run
 ├── CHANGELOG.md                  release notes, also shown in the app after an update

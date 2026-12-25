@@ -581,8 +581,14 @@ This file maintains the ongoing memory, architectural decisions, and user prefer
   - **Motion** is drawn about 30 times a second in its own layer, read only while drawing; it rests while the queue
     or the server works, in battery saver, with Android's animations off and off screen.
   - **Fonts** `res/font/` yellowtail (Apache 2.0) and bangers (OFL), only for the name; licences in `assets/FONTS.md`.
-  - **Baseline profile:** `app/src/main/baselineProfiles/baseline-prof.txt` covers the app's whole package (8021 rules
-    in the APK instead of the libraries' 79 of ours; check with `profgen dumpProfile`). New code needs nothing.
+  - **Install profile:** Android ignores the profile inside an APK from outside the Play Store (`dumpsys package dexopt`:
+    `verify`) until the phone has charged idle for a night. So `tools/add-install-profile.sh` puts Gradle's `.dm` file
+    into the published APK (`assets/dexopt/base.dm`, before signing) and `SelfUpdate.install` writes it into the install
+    session as `base.dm`: `speed-profile` at once, checked with a real self-update on Android 15 and 16. The updater that
+    installs decides, so it works from the update after 3.13.0 on. A phone that refuses it (`DEX_METADATA` in the
+    message) gets the next try without. `baseline-prof.txt` covers the app's whole package; new code needs nothing.
+    Processor time, median of 8 (start / settings scrolled): not compiled 1965 / 965 ms, the libraries' profile alone
+    1815 / 570, with the app's own 1780 / 505. `.gitignore` skips `*.txt`: the profile needed its own exception.
   - **`derivedStateOf` that is passed on needs `structuralEqualityPolicy()`:** without a policy a reader that runs for
     another reason gets a new, equal object, and a card comparing the object itself is drawn again.
   - **CI:** harness (4 classes at a time), emulator checks and build run side by side; release.yml skips the checks CI
