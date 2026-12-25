@@ -123,10 +123,11 @@ fun SetupScreen(
         mapOf(
             SettingsPage.APPEARANCE to
                 listOfNotNull(
+                    ThemeStyle.of(config.themeStyle).label + " theme",
                     when (config.themeMode) {
-                        THEME_LIGHT -> "Light theme"
-                        THEME_DARK -> "Dark theme"
-                        else -> "System theme"
+                        THEME_LIGHT -> "light"
+                        THEME_DARK -> "dark"
+                        else -> "as the phone"
                     },
                     "grid after batch".takeIf { config.showGridAfterGeneration },
                     "tags row".takeIf { config.showActiveTagsUI },

@@ -1815,6 +1815,7 @@ fun FullscreenGalleryViewer(
                 IconButton(onClick = { currentItem?.let { viewModel.downloadImage(it) } }) {
                     Icon(Icons.Default.Save, "Save", tint = Color.White)
                 }
+                UseAsThemeButton(viewModel, config) { currentItem?.let { ForgeGalleryManager.downloadToCache(it) } }
                 // The next image shows in its place; Undo below brings it back (3.2.0).
                 if (extension.canWrite) {
                     IconButton(onClick = { currentItem?.let { viewModel.deleteGalleryImages(listOf(it)) } }) {

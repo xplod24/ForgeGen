@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.forgegen.AutoUnload
+import com.example.forgegen.LocalForgeStyle
 import com.example.forgegen.ServerConnection
 import com.example.forgegen.ServerMemory
 
@@ -78,6 +79,7 @@ fun FloatingTopBar(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = containerColor,
+            border = LocalForgeStyle.current.cardBorder,
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) {
             Row(modifier = Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -127,6 +129,7 @@ fun MainTopBar(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surface,
+            border = LocalForgeStyle.current.cardBorder,
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) {
             Row(modifier = Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -141,7 +144,7 @@ fun MainTopBar(
                             .padding(start = 12.dp, end = 4.dp),
                 ) {
                     LimitFontScale(1.3f) {
-                        Text("ForgeGen", fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        BrandName()
                         ConnectionStatus(connection, pingMs, searchEndsAt, restartingSince)
                     }
                 }
@@ -170,6 +173,25 @@ private fun LimitFontScale(
     val density = LocalDensity.current
     val limited = if (density.fontScale <= max) density else Density(density.density, max)
     CompositionLocalProvider(LocalDensity provides limited, content = content)
+}
+
+/** "ForgeGen" in the theme's lettering (3.13.0). */
+@Composable
+private fun BrandName() {
+    val style = LocalForgeStyle.current
+    if (style.brandFont == null) {
+        Text("ForgeGen", fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    } else {
+        Text(
+            "ForgeGen",
+            style = LocalTextStyle.current.copy(brush = style.label ?: style.accent),
+            fontFamily = style.brandFont,
+            fontSize = 21.sp,
+            lineHeight = 22.sp,
+            letterSpacing = 0.3.sp,
+            maxLines = 1,
+        )
+    }
 }
 
 /** VRAM and RAM as two short bars with "used/total" GB; orange from ServerMemory.ALMOST_FULL on. */

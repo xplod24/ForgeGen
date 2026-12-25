@@ -670,6 +670,7 @@ class ForgeViewModel(
 
     fun wipeSettings() {
         ForgeSettingsManager.resetSettings()
+        java.io.File(getApplication<Application>().filesDir, "theme").deleteRecursively() // AnimeHero's picture (3.13.0)
         DebugMode.lock()
     }
 

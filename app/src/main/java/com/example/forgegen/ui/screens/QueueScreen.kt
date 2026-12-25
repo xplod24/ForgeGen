@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import com.example.forgegen.LocalForgeStyle
 import com.example.forgegen.ForgeQueueManager
 import com.example.forgegen.ForgeViewModel
 import com.example.forgegen.GenerationStatus
@@ -722,7 +723,7 @@ private fun EndRow(
                         .size(14.dp)
                         .background(MaterialTheme.colorScheme.secondary, CircleShape)
                         .padding(2.dp)
-                        .background(MaterialTheme.colorScheme.background, CircleShape),
+                        .background(LocalForgeStyle.current.solid, CircleShape),
             )
         }
         Column(modifier = Modifier.weight(1f)) {

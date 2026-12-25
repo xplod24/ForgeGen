@@ -783,6 +783,7 @@ fun FullscreenImageViewer(
                 IconButton(onClick = { viewModel.downloadSessionImage(currentFile) }) {
                     Icon(Icons.Default.Save, contentDescription = "Save", tint = Color.White)
                 }
+                UseAsThemeButton(viewModel, config) { File(currentFile).takeIf { it.isFile } }
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

@@ -73,7 +73,6 @@ internal class SettingsUiState(
 
     // Okna: tryb powiadomienia o postępie, motyw, rozmiar pamięci obrazów.
     var showNotificationModeDialog by mutableStateOf(false)
-    var showThemeDialog by mutableStateOf(false)
     var showImageCacheDialog by mutableStateOf(false)
 
     // Ile zajmuje pamięć obrazów na telefonie; liczone, gdy otwiera się Backup & Data (3.4.0).

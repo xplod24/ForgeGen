@@ -380,6 +380,88 @@ class ShotTest {
         save("r1_top_bar")
     }
 
+    /** Every theme (3.13.0) on one screen, one after another: name, style, element or hero, dark. */
+    private val looks =
+        listOf(
+            Triple("vice", AppConfig(themeStyle = "VICE"), true),
+            Triple("vice_light", AppConfig(themeStyle = "VICE"), false),
+            Triple("fire", AppConfig(themeStyle = "ELEMENTAL", themeElement = "FIRE"), true),
+            Triple("water", AppConfig(themeStyle = "ELEMENTAL", themeElement = "WATER"), true),
+            Triple("earth_light", AppConfig(themeStyle = "ELEMENTAL", themeElement = "EARTH"), false),
+            Triple("air", AppConfig(themeStyle = "ELEMENTAL", themeElement = "AIR"), true),
+            Triple("ronin", AppConfig(themeStyle = "ANIME_HERO", themeHero = "RONIN"), true),
+            Triple("ronin_light", AppConfig(themeStyle = "ANIME_HERO", themeHero = "RONIN"), false),
+            Triple("mage", AppConfig(themeStyle = "ANIME_HERO", themeHero = "STAR_MAGE"), true),
+            Triple("kitsune", AppConfig(themeStyle = "ANIME_HERO", themeHero = "KITSUNE"), true),
+        )
+
+    private fun themed(
+        prefix: String,
+        vm: ForgeViewModel,
+        route: String,
+        only: List<String> = looks.map { it.first },
+        content: @androidx.compose.runtime.Composable () -> Unit,
+    ) {
+        compose.mainClock.autoAdvance = false
+        val look = androidx.compose.runtime.mutableStateOf(looks.first())
+        compose.setContent {
+            val (_, config, dark) = look.value
+            val style = androidx.compose.runtime.remember(look.value) { forgeStyle(config, dark) }
+            androidx.compose.runtime.LaunchedEffect(look.value) {
+                vm.saveConfig(vm.config.value.copy(themeStyle = config.themeStyle, themeElement = config.themeElement, themeHero = config.themeHero))
+            }
+            ForgeTheme(style) {
+                Surface(color = style.solid, contentColor = MaterialTheme.colorScheme.onBackground, modifier = Modifier.fillMaxSize()) {
+                    ThemeBackdrop(style, moving = false, veil = veilOf(route))
+                    content()
+                }
+            }
+        }
+        looks.filter { it.first in only }.forEach {
+            compose.runOnUiThread {
+                look.value = it
+                androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() // or it shows with the next one
+            }
+            compose.mainClock.advanceTimeBy(2_000)
+            save("${prefix}_${it.first}")
+        }
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-xhdpi")
+    fun x1_themes_main() {
+        val vm = vm()
+        vm.saveConfig(vm.config.value.copy(mainOpenRows = emptyList()))
+        themed("x1_main", vm, "main") { MainScreen(viewModel = vm, navController = rememberNavController()) }
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-xhdpi")
+    fun x2_themes_settings() {
+        val vm = vm()
+        themed("x2_settings", vm, "setup", listOf("vice", "vice_light", "water", "earth_light", "kitsune")) { SetupScreen(vm, onDismiss = {}) }
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-xhdpi")
+    fun x4_themes_queue() {
+        val vm = vm()
+        seedTimeline()
+        themed("x4_queue", vm, "queue", listOf("vice", "earth_light", "kitsune", "ronin_light")) { QueueScreen(vm, rememberNavController()) }
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-xhdpi")
+    fun x3_theme_picker() {
+        val vm = vm()
+        themed("x3_picker", vm, "setup", listOf("vice", "fire", "mage", "ronin_light")) {
+            androidx.compose.foundation.layout.Column(Modifier.padding(top = 24.dp)) {
+                val state = rememberSettingsUiState(vm)
+                val items = state.appearanceSettings()
+                items.groupBy { it.group }.forEach { (group, rows) ->
+                    if (group != null) SectionLabel(group)
+                    SettingsCard(rows.map { it.content })
+                }
+            }
+        }
+    }
+
     /** The meters stay at large font sizes too (3.12.0; 3.9.0 hid them above 120 %). */
     @Test @Config(sdk = [35], qualifiers = "w400dp-h420dp-xhdpi")
     fun r1c_top_bar_large_fonts() {

@@ -41,6 +41,15 @@ data class AppConfig(
     var galleryPath: String = "",
     // THEME_SYSTEM, THEME_LIGHT or THEME_DARK (was the switch "isDarkMode" up to 1.1.4-1).
     var themeMode: String = THEME_SYSTEM,
+    // The theme (3.13.0): a ThemeStyle name, and what its style offers (ThemeElement, ThemeHero). The user's own picture
+    // is a file on the phone (ThemePicture); its colour is kept here (0: none), so the first frame has it.
+    var themeStyle: String = ThemeStyle.FORGE.name,
+    var themeElement: String = ThemeElement.FIRE.name,
+    var themeHero: String = ThemeHero.RONIN.name,
+    var themePictureDim: Int = ThemePictureDim.DEFAULT,
+    var themePictureColor: Int = 0,
+    var themeColorsFromPicture: Boolean = true,
+    var themeMotion: Boolean = true,
     var timeout: Int = 10,
     var notifOnBatchFinish: Boolean = false,
     var notifOnQueueFinish: Boolean = true,

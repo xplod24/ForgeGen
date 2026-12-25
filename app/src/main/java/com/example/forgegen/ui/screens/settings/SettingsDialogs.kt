@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
  *
  * Co tu jest: wszystkie okna otwierane ze stron ustawień (adres serwera, profile, motyw, licencja, usuwanie
  * danych, hasło trybu debugowania, ...). Każde okno pokazuje się, gdy jego flaga w SettingsUiState jest true
- * (np. showThemeDialog), a zamknięcie okna ustawia ją z powrotem na false.
+ * (np. showUrlDialog), a zamknięcie okna ustawia ją z powrotem na false.
  *
  * Jak to działa: SetupScreen wywołuje SettingsDialogs() zawsze; funkcja rysuje tylko te okna, których flagi są
  * włączone. Stan wpisywany w oknie (np. nowy adres) żyje w remember { } wewnątrz okna i znika po jego zamknięciu.
@@ -298,41 +298,6 @@ internal fun SettingsUiState.SettingsDialogs() {
         LicenseDialog(
             onDismiss = { showLicenseDialog = false },
             onOpenSource = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppLicense.SOURCE_URL))) },
-        )
-    }
-
-    // Wybór motywu: systemowy, jasny, ciemny.
-    if (showThemeDialog) {
-        AlertDialog(
-            onDismissRequest = { showThemeDialog = false },
-            title = { Text("Theme") },
-            text = {
-                Column {
-                    listOf(
-                        THEME_SYSTEM to "System default",
-                        THEME_LIGHT to "Light",
-                        THEME_DARK to "Dark",
-                    ).forEach { (mode, name) ->
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        viewModel.saveConfig(config.copy(themeMode = mode))
-                                        showThemeDialog = false
-                                    }.padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = config.themeMode == mode, onClick = null)
-                            Spacer(Modifier.width(16.dp))
-                            Text(name, fontSize = 16.sp)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showThemeDialog = false }) { Text("Close") }
-            },
         )
     }
 

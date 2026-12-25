@@ -614,7 +614,19 @@ class MainActivity : ComponentActivity() {
                     THEME_LIGHT -> false
                     else -> systemDark
                 }
-            val defaultColorScheme = remember(darkTheme) { forgeColorScheme(darkTheme) }
+            // The theme (3.13.0): its colours, and the art behind the screens (ForgeStyle, ThemeBackdrop).
+            val pictureVersion = if (config.wantsOwnPicture) ThemePicture.version(this).collectAsStateWithLifecycle().value else 0L
+            val style =
+                remember(
+                    darkTheme,
+                    config.themeStyle,
+                    config.themeElement,
+                    config.themeHero,
+                    config.themePictureDim,
+                    config.themePictureColor,
+                    config.themeColorsFromPicture,
+                    pictureVersion != 0L,
+                ) { forgeStyle(config, darkTheme, hasPicture = pictureVersion != 0L) }
             val defaultTypography = remember { forgeTypography() }
             val defaultShapes = remember { forgeShapes() }
 
@@ -670,12 +682,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            MaterialTheme(colorScheme = defaultColorScheme, typography = defaultTypography, shapes = defaultShapes) {
+            ForgeTheme(style, defaultTypography, defaultShapes) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Surface(
                         modifier = Modifier.fillMaxSize().circularReveal { reveal.value },
-                        color = MaterialTheme.colorScheme.background,
+                        color = style.solid,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
                     ) {
+                        if (style.hasBackdrop) {
+                            // Still while the queue works: hours of generating should not also draw a moving background.
+                            val moving = config.themeMotion && !isQueueActive && !isServerBusy
+                            ThemeBackdrop(style, moving, veil = veilOf(currentRoute))
+                        }
                         if (isStarted) {
                             // Settings > Features > Model and LoRA Pictures (3.4.0), for every list with such pictures.
                             CompositionLocalProvider(LocalResourcePictures provides config.resourcePictures) {

@@ -216,14 +216,7 @@ internal fun SettingsScaffold(
 /** A group's name above its card. */
 @Composable
 internal fun SectionLabel(text: String) {
-    Text(
-        text.uppercase(),
-        color = MaterialTheme.colorScheme.primary,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.8.sp,
-        modifier = Modifier.padding(start = 32.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-    )
+    ThemedLabel(text, Modifier.padding(start = 32.dp, end = 16.dp, top = 16.dp, bottom = 8.dp))
 }
 
 // Karta z zaokrąglonymi rogami; wiersze w środku oddzielone cienkimi liniami.
@@ -234,6 +227,7 @@ internal fun SettingsCard(rows: List<@Composable () -> Unit>) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
+        border = LocalForgeStyle.current.cardBorder,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Column {
@@ -324,6 +318,7 @@ internal fun ServerCard(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
+        border = LocalForgeStyle.current.cardBorder,
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -77,6 +78,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
@@ -158,20 +160,19 @@ fun MainSectionLabel(
         modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 16.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text.uppercase(),
-            color = MaterialTheme.colorScheme.primary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.8.sp,
-            modifier = Modifier.weight(1f),
-        )
+        val backdrop = LocalForgeStyle.current.hasBackdrop
+        ThemedLabel(text)
+        Spacer(Modifier.weight(1f))
         if (actionText != null) {
             TextButton(
                 onClick = onAction,
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.height(36.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+                colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.secondary,
+                        containerColor = if (backdrop) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    ),
             ) {
                 if (actionIcon != null) {
                     Icon(actionIcon, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -183,12 +184,33 @@ fun MainSectionLabel(
     }
 }
 
+/** A section's name in capitals: in the theme's colour, or its gradient (3.13.0). */
+@Composable
+fun ThemedLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val gradient = LocalForgeStyle.current.label
+    // On a backdrop the name stands on a piece of a card, or it would be lost on the light parts of the art.
+    val ground = MaterialTheme.colorScheme.surface
+    val chip = if (LocalForgeStyle.current.hasBackdrop) Modifier.background(ground, CircleShape).padding(horizontal = 10.dp, vertical = 3.dp) else Modifier
+    Text(
+        text.uppercase(),
+        style = if (gradient != null) LocalTextStyle.current.copy(brush = gradient) else LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.primary),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.8.sp,
+        modifier = modifier.then(chip),
+    )
+}
+
 /** Rows in one rounded card, as on the settings pages. */
 @Composable
 fun MainCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
+        border = LocalForgeStyle.current.cardBorder,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(content = content)
@@ -1321,12 +1343,14 @@ fun GenerateBar(
 ) {
     var menu by remember { mutableStateOf(false) }
     val barShape = RoundedCornerShape(16.dp)
+    val accent = LocalForgeStyle.current.accent
     // 3.3.0: the server does other jobs before the running one; the running job's images (Skip Image).
     val serverJobsAhead by viewModel.serverJobsAhead.collectAsStateWithLifecycle()
     val queue by viewModel.generationQueue.collectAsStateWithLifecycle()
     val runningImages = queue.firstOrNull { it.status == GenerationStatus.GENERATING }?.payload?.n_iter ?: 0
     Surface(
         color = MaterialTheme.colorScheme.surface,
+        border = LocalForgeStyle.current.cardBorder,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -1366,15 +1390,8 @@ fun GenerateBar(
                         .weight(1f)
                         .height(52.dp)
                         .clip(barShape)
-                        .background(
-                            if (isActivelyGenerating) {
-                                MaterialTheme.colorScheme.primary.copy(
-                                    alpha = 0.35f,
-                                )
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
-                        ).clickable { viewModel.queueGeneration() },
+                        .background(accent, alpha = if (isActivelyGenerating) 0.35f else 1f)
+                        .clickable { viewModel.queueGeneration() },
                 contentAlignment = Alignment.Center,
             ) {
                 if (isActivelyGenerating) {
@@ -1384,7 +1401,7 @@ fun GenerateBar(
                                 .align(Alignment.CenterStart)
                                 .fillMaxHeight()
                                 .fillMaxWidth(progress.coerceIn(0f, 1f))
-                                .background(MaterialTheme.colorScheme.primary),
+                                .background(accent),
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
