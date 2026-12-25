@@ -121,6 +121,10 @@ Robolectric draws the real Compose screens on the JVM, and `ShotTest` saves each
 - The harness's start once reached the real GitHub (a newer release posted a notification that a test did not
   expect); it now points GitHub at the mock (`TestApp.start`). Tests that reach the network turn red when the world
   changes.
+- A state worked out in the background (`combine(...).stateIn(...)`) passes through values in between: G50 waited for
+  "a suggestion" and once read the one for four jobs instead of five. Wait for the value the test is about.
+- The rig's `o7_server_dialog` does not render (Compose never gets idle there); it was so before 3.7.0 too. Its text is
+  covered by `OwnCertificateTest`, look at the dialog on a phone.
 - Room `@Query` strings in Kotlin: `ESCAPE '\\'` in the source is one backslash in SQL; don't double it again.
 - A test that counts on a default value breaks when the default changes on purpose (3.6.1 `autoInstallUpdates`):
   change the test's value, not the default.

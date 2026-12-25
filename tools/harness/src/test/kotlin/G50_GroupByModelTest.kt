@@ -95,9 +95,9 @@ class G50_GroupByModelTest {
         assertEquals(60.0, timeline.changeSeconds, 1e-6)
         val jobs = vm.generationQueue.value.sumOf { QueueEstimate.seconds(rates().value, it.payload)!! }
         assertEquals("the end counts the swaps", jobs + 60.0, timeline.ends.last()!!, 1e-6)
-        awaitUntil("the suggestion") { vm.groupingSuggestion.value != null }
+        // It is worked out after each added job: for the first four it would spare only two swaps.
+        awaitUntil("the suggestion for all five jobs, three swaps less") { vm.groupingSuggestion.value?.spared == 3 }
         val plan = vm.groupingSuggestion.value!!
-        assertEquals(3, plan.spared)
         assertEquals("three swaps less: 10 + 20 + 10 s", 40_000L, plan.savedMs)
         original = vm.generationQueue.value.map { it.id }
     }
