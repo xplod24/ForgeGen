@@ -11,10 +11,10 @@ for i in $(seq 14); do
   if grep -q "^OK" out.txt; then echo "round $i ok $(( $(date +%s)-T )) s"; continue; fi
   echo "::notice::round $i BAD after $(( $(date +%s)-T )) s; emulator processes: $(pgrep -fc qemu-system)"
   tail -n 15 out.txt; echo "--- devices"; timeout 5 adb devices
-  echo "--- kernel"; sudo dmesg | tail -n 40; echo "--- memory"; free -m; ps aux --sort=-rss | head -6 | cut -c1-160
-  echo "--- steps"; grep -E "ThemeTest" logcat.txt | tail -n 14
-  echo "--- last lines of logcat"; tail -n 60 logcat.txt | cut -c1-260
-  ls -la /tmp/android-runner/ 2>/dev/null | head -20
+  echo "--- steps"; grep -E "ThemeTest" logcat.txt | tail -n 3
+  sleep 3; find / -name "*.dmp" -size +1k 2>/dev/null | while read d; do
+    echo "--- crash $d"; ./minidump-stackwalk "$d" 2>/dev/null | sed -n '/^Crash reason/,/^Thread [1-9]/p;/(crashed)/,/^$/p' | head -n 60
+  done
   kill $LC; pkill -9 -f qemu-system; exit 0
 done
 kill $LC; echo "::notice::all rounds ok"
