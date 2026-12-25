@@ -49,7 +49,7 @@ ForgeGen is an Android client for [Stable Diffusion WebUI Forge](https://github.
 (Forge Neo included). The images are made by your own server; the phone writes the prompts, runs the queue, shows the
 progress and browses the results, at home on the same Wi-Fi or from anywhere through a VPN.
 
-- **txt2img only, by design.** No img2img, inpainting, ControlNet or extras: generation features use txt2img
+- **txt2img only, by design.** No img2img, inpainting, ControlNet or extras: every feature works through txt2img
   parameters, so it works the same way on every Forge server.
 - **Your server decides.** The app does not judge prompts. A prompt the server refuses (HTTP 403) is set aside in the
   queue with the server's reason.
@@ -99,12 +99,10 @@ progress and browses the results, at home on the same Wi-Fi or from anywhere thr
 
 ### Gallery
 
-- **Gallery index bar:** the gallery-wide image count stays below the tabs. Tap it for the current update's stage,
-  progress, remaining images, checked folders and unreadable generation data. Existing images stay available after
-  an interrupted update; Retry reconnects when needed. Folder discovery shows its stage until the total is known.
-
 - Your server's images through [Infinite Image Browsing](https://github.com/zanllp/sd-webui-infinite-image-browsing):
   Gallery, Favorites and All Images tabs, folder covers, a grid of 2 to 5 columns or a list, and pinch to zoom.
+- **Gallery index bar** below the tabs: how many images the index holds; tap it for what the current update does, how
+  far it is and what it could not read, with Retry after an interrupted one.
 - **Search by prompt** across the whole gallery, from an index kept on the phone: tags of the positive and of the
   negative prompt, as parts of the text or as whole tags ("Exact Tags"), each shown as a chip you can take out.
 - **Locked galleries:** when the extension has a secret key, the app asks for it once and keeps only its fingerprint.
@@ -132,36 +130,10 @@ progress and browses the results, at home on the same Wi-Fi or from anywhere thr
 - Server profiles to switch between servers. When the server does not answer, the app keeps working offline and
   tries again when you come back, when the network returns or when you queue a job.
 
-### Optional ForgeGen Bridge
-
-- **Disabled by default, separately for each server.** Open Settings > Server > ForgeGen Bridge to enable it.
-  A compact card below the main menu then opens its dedicated tools screen. All basic functions work without it.
-- Pair using an administrator-issued QR invitation or pasted JSON. The app verifies the server identity and
-  keeps the device token encrypted outside backups and settings exports. The server owner assigns access.
-- Bridge 1.2.0 adds administrator pairing: enable **Administrator access (admin_access)** when the owner creates
-  an invitation in the server panel or Windows launcher, then select **Pair as administrator** on the phone.
-  All Bridge scopes are granted by the server; owner policies, required Forge flags and protected resources remain enforced.
-- Pairing-only mode is labelled separately and supports pairing while Forge is stopped. Start full Forge at the
-  same address and tap Refresh; the registered device token stays valid.
-- Scan one explicitly selected model by registered root and relative path. This works on counts-only servers
-  when `models.scan_selected` is enabled; optional Civitai identification additionally needs `civitai.search`.
-- Model counts/catalog/details, scan/move/delete, server downloads and operation history, permitted cancellation
-  and explicit transfer retry. Counts-only servers keep names and file actions private.
-- Bridge 1.4.0 lets administrators create LoRA folders and edit Civitai Helper metadata.
-- For server-side downloads, supply an exact Civitai or public Hugging Face file link, or use optional Civitai search
-  to select a version, file and destination. The Civitai API key stays on the server.
-- Extension installation/removal, next-start switches and bulk actions, with protected Bridge/built-in entries.
-  Changes require `--enable-insecure-extension-access`, granted scopes and the server's own authorization.
-- Server status, unload/restart and paired-device access management. Confirmations and persistent request keys
-  protect against accidental duplicate operations after a lost response.
-
-See the [Bridge setup and testing guide](docs/bridge/README.md). Verification uses synthetic loopback fixtures;
-real Forge/Bridge/provider testing is performed separately by the owner.
-
 ### App
 
-- **Settings** in categories with a search field, and a **Features** page with a switch for each feature: a feature
-  switched off leaves the screen and the app stops asking the server for its data.
+- **Settings** on their own screen, in categories with a search field, and a **Features** page with a switch for each
+  feature: a feature switched off leaves the screen and the app stops asking the server for its data.
 - **Privacy and security:** App Lock (the phone's PIN or biometrics), hide the app in Recents, block screenshots, hide
   prompts in notifications, save images privately and share them without generation data.
 - **Backup and data:** export and import the settings, presets, server profiles, wildcards, gallery favorites, queue
@@ -175,8 +147,6 @@ real Forge/Bridge/provider testing is performed separately by the owner.
   queue works or while you use the app. After an update the app goes on where you left it (the session's images, a
   paused queue and its progress) and a "What's New" bar offers the release notes.
 - Light, dark or system theme.
-- **Full-screen settings:** the existing Settings button opens a separate screen with its own Back navigation,
-  search and familiar preference cards. Generation and the queue keep working while settings are open.
 - The license, its full text and a link to the source code in Settings > Updates > License.
 
 ## Requirements
@@ -184,9 +154,8 @@ real Forge/Bridge/provider testing is performed separately by the owner.
 ### Phone
 
 - Android 12 (API 31) or newer.
-- A camera is optional, used only when scanning a Bridge invitation. Pasting invitation JSON works without it.
 - A network path to the server: the same Wi-Fi, or a VPN such as Tailscale or WireGuard. Plain HTTP is allowed, as
-  home servers rarely have HTTPS.
+  home servers rarely have HTTPS; [HTTPS with your own certificate](#https-with-your-own-certificate) works too.
 - On Android 17 or newer, allow **Nearby devices** for direct access to servers on Wi-Fi or Ethernet. ForgeGen
   checks this at startup; **Settings > Server > Connection > Local Network Access** shows the status and lets you
   grant access or open Android settings. Connections routed through a VPN do not require this permission.
@@ -196,11 +165,9 @@ real Forge/Bridge/provider testing is performed separately by the owner.
 | What | Needed for | Notes |
 | --- | --- | --- |
 | Stable Diffusion WebUI Forge or Forge Neo, started with `--api --listen` | Everything | `--api` opens the API, `--listen` lets the phone reach it. AUTOMATIC1111 works too, but of the model settings only an SD model's VAE is sent to it. |
-| No Forge API password | Core Forge API access | ForgeGen does not sign in, so don't use `--api-auth`. Keep the server on a private network or a VPN. |
+| No API password | Everything | ForgeGen does not sign in, so don't use `--api-auth`. Keep the server on a private network or a VPN. |
 | [Infinite Image Browsing](https://github.com/zanllp/sd-webui-infinite-image-browsing) extension | The gallery | Deleting, moving and copying need write access (not `IIB_ACCESS_CONTROL_PERMISSION=read-only`). With `IIB_SECRET_KEY` set, the app asks for the key once; with Forge's login on, the extension needs such a key. |
 | [tagcomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) extension | Tag suggestions | Optional. |
-| ForgeGen Bridge extension with API 1.0 | Optional server management | Off by default in the app; pair with an administrator-issued invitation. Core generation/queue/gallery do not require it. |
-| `--enable-insecure-extension-access` | Optional Bridge extension changes | Also requires the appropriate device scopes and Forge/Bridge authorization. |
 | `--api-server-stop`, Forge started by `webui.bat` or `webui.sh` | Restart Forge | Optional. Without it the button is greyed out. |
 | Forge's web UI without a login (not `--nowebui`) | Seeing other jobs on the server, Check Now | Optional. Without it the progress works as before and the server page says why there is no report. |
 
@@ -224,9 +191,10 @@ export COMMANDLINE_ARGS="--api --listen --api-server-stop"
    for any app from outside the Play Store.
 3. Open ForgeGen and enter your server's address, for example `http://192.168.1.90:7860` (tap the connection in the
    top bar, or go to Settings > Server).
-4. That's it: later versions arrive by themselves (Settings > Updates to check now or to turn off automatic installs).
+4. That's it: the app tells you about later versions, and Settings > Updates downloads and installs them (or installs
+   them by itself, with Install Updates Automatically on).
 
-The APK is shrunk and optimized by R8. The app's package is `io.github.xplod24.forgegen`, signed with
+The APK is shrunk and optimized by R8 (about 7 MB). The app's package is `io.github.xplod24.forgegen`, signed with
 ForgeGen's own key, certificate SHA-256 `22c6e6add4c03e59b4a7106a6036f4d8781ef7c7559340f87909d6318261c06d`.
 
 **Coming from 3.5.2-1 or older?** Up to 3.5.2-1 the app was `io.github.xplod24.forgegen.debug`, so the current version
@@ -236,22 +204,22 @@ Backup & Data > Import Settings), then uninstall the old app. The gallery asks f
 version, update to 3.5.2-1 first, or export, install `ForgeGen.apk` by hand and import (favorites and the queue need
 3.5.2-1's export).
 
-### Homelab HTTPS
+### HTTPS with your own certificate
 
-ForgeGen includes the public homelab CA for `https://diffusion.local` and `https://diffusion.home.arpa`.
-To add the same CA to Android's user store, open the connection dialog or
-**Settings > Server > Server Address** and choose **Install Homelab CA**. ForgeGen verifies the
-downloaded CA, saves it in Downloads and opens Android's security settings.
-Choose **Encryption & credentials > Install a certificate > CA certificate**, select the downloaded
-file, then return to ForgeGen and retry the connection.
+ForgeGen trusts the certificates of public authorities and every CA certificate you installed on the phone, so a
+server at `https://...` may use a certificate from your own CA (mkcert, Caddy, step-ca, ...):
 
-Connect to the homelab Wi-Fi or WireGuard before downloading. If the hostname is unavailable,
-ForgeGen can fetch the same verified certificate from the WireGuard gateway at `10.8.0.1`.
+1. Copy the CA's certificate (`.crt`, `.cer` or `.pem`; never its private key) to the phone.
+2. In Android's settings open **Security > Encryption & credentials > Install a certificate > CA certificate** (the
+   names differ a little between phones; searching the settings for "certificate" finds it) and choose the file.
+3. Enter the server's `https://` address in ForgeGen. **Test** says so when the phone does not trust the certificate.
+
+The name in the address must be one the server's certificate is made for. Updates from GitHub never rely on
+certificates you installed.
 
 ## Building from source
 
 You need JDK 21 and the Android SDK with platform 37 (a current Android Studio has both).
-Unit tests also need Python 3.9 or newer for local synthetic server fixtures; they do not contact a live Forge server or Civitai.
 
 ```sh
 git clone https://github.com/xplod24/ForgeGen.git
@@ -260,10 +228,12 @@ cd ForgeGen
 ./gradlew assembleDebug                      # development build (debuggable, not shrunk, version "x.y.z-DEBUG")
 ./gradlew assembleDebug -Pforgegen.publish   # as published: not debuggable, shrunk by R8
 ./gradlew testDebugUnitTest                  # unit tests
+./gradlew -p tools/harness test              # the app's logic against a mock Forge server (about 15 minutes)
 java -jar ktlint.jar "app/src/**/*.kt"       # code style check
 ```
 
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The tests, the emulator checks and the screenshot
+rig are described in [`tools/README.md`](tools/README.md).
 
 - **Signing:** the published APK is signed with ForgeGen's own key, which is not in the repository
   ([`tools/sign-apk.sh`](tools/sign-apk.sh)). The phone accepts updates signed with that key only, so a local build
@@ -286,7 +256,6 @@ ForgeGen/
 │   ├── ForgeQueueManager.kt      the queue, progress, live preview, retries
 │   ├── ForgeNetworkManager.kt    models, samplers, LoRAs, embeddings, styles
 │   ├── ForgeGalleryManager.kt    the gallery through IIB: state, favorites, paths (with gallery/)
-│   ├── bridge/                   optional Bridge API, controller, encrypted device store and QR scanner
 │   ├── gallery/                  the gallery's areas: browsing, filters, index sync, file changes
 │   ├── ForgeSettingsManager.kt   settings, presets, server profiles
 │   ├── ForgeTagManager.kt        tag list for the suggestions
@@ -300,15 +269,17 @@ ForgeGen/
 │   ├── ForgeModels.kt            data classes and the Room database
 │   └── ui/
 │       ├── screens/              gallery, queue, presets, wildcards, statistics
-│       │   ├── bridge/           paired server tools and confirmations
 │       │   └── settings/         the settings screen, one file per page
 │       └── components/           cards, pickers, top bars, dialogs, tag suggestion strip
 ├── app/src/test/                 JVM unit tests
-├── app/src/androidTest/          synthetic connected UI and private-storage checks
-├── docs/bridge/                  supplied API contract and integration guide
-├── server/bridge-harness/        loopback-only fictional Bridge for contract tests
-├── .github/workflows/            ci.yml (work branches) and release.yml (master)
-├── tools/sign-apk.sh             signs the published APK with ForgeGen's key
+├── app/src/androidTest/          screens and certificates on a real Android (an emulator in CI)
+├── tools/
+│   ├── harness/                  the app's logic on a JVM against a mock Forge server (G1-G57)
+│   ├── rig/                      screenshots of the screens without a phone, database migration tests
+│   ├── scripts/                  ktlint on changed lines, screenshot comparison
+│   ├── splash/                   generates the splash animation
+│   └── sign-apk.sh               signs the published APK with ForgeGen's key
+├── .github/workflows/            ci.yml (work branches), release.yml (master) and the checks both run
 ├── CHANGELOG.md                  release notes, also shown in the app after an update
 ├── MEMORY.md                     architecture notes and the owner's decisions
 └── CLAUDE.md                     working rules for AI-assisted development
@@ -321,8 +292,8 @@ ForgeGen/
   `major × 100 000 000 + minor × 100 000 + patch × 100 + micro`.
 - Pushing a new version to `master` with its `## <version>` section in [`CHANGELOG.md`](CHANGELOG.md) makes
   [`release.yml`](.github/workflows/release.yml) run the tests, build and sign the APK, tag `v<version>` and publish the
-  release with `ForgeGen.apk` and `mapping.zip` (R8's mapping, to read crash logs). Every other push to `master` runs the tests and the build too (the **build** badge
-  above). Work branches and pull requests are checked by [`ci.yml`](.github/workflows/ci.yml).
+  release with `ForgeGen.apk` and `mapping.zip` (R8's mapping, to read crash logs). Every other push to `master` runs
+  the tests and the build too (the **build** badge above). Work branches and pull requests are checked by [`ci.yml`](.github/workflows/ci.yml).
 - Each release names its kind in its first line: **Bugfix**, **Polish**, **Feature** or **Overhaul**, then lists what
   is New, Changed and Fixed.
 
@@ -335,19 +306,15 @@ ForgeGen/
 | Storage | Room (SQLite) |
 | Network | Retrofit, OkHttp, Gson |
 | Images | Coil |
-| Local QR scanning | ZXing Android Embedded, ZXing core |
 | Build | Android Gradle Plugin, KSP, R8 |
 | Tests | JUnit 4, MockK, kotlinx-coroutines-test |
 
-Dependency versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml) and
-[`app/build.gradle.kts`](app/build.gradle.kts).
+The exact versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
 ## Privacy
 
 - ForgeGen talks only to **your server** and to **GitHub's API** (to look for updates and download them).
-- No app accounts, analytics or ads. Settings, the queue, presets, wildcards and the gallery index stay on the phone.
-- Optional Bridge uses a separate encrypted device token. QR decoding runs locally. Civitai credentials and model
-  transfers stay on the Bridge server; the app talks to that server rather than directly to Civitai.
+- No accounts, no analytics, no ads. Settings, the queue, presets, wildcards and the gallery index stay on the phone.
 
 ## Acknowledgements
 
@@ -357,10 +324,6 @@ Dependency versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.to
   gallery.
 - [tagcomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) by DominikDoom, whose tag lists feed the
   suggestions.
-
-- [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded) and
-  [ZXing](https://github.com/zxing/zxing), for local QR scanning (Apache 2.0;
-  [notices and license](docs/bridge/THIRD_PARTY_NOTICES.md)).
 
 ## License
 
@@ -382,15 +345,3 @@ FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
 In short: you may use, study, change and share ForgeGen, also for money, as long as every copy or changed version you
 share keeps this license and comes with access to its source code. The app comes as it is, without any warranty.
-
-## Optional Secure Remote Vault
-
-ForgeGen's primary purpose is to operate your Forge WebUI Neo server. It does not judge, filter or rewrite prompts; use of your server remains your responsibility. Secure Remote Vault is a separate, optional feature, disabled by default. No storage server or Raspberry Pi is required for generation or the existing gallery.
-
-Settings > Backup & Data > Secure Remote Vault opens its setup. Enable the optional vault, then open Server Connection to import the private connection file from your own HTTPS storage host and create or recover a vault. Saving & Transfers holds automatic saving and gallery import; Back returns to the vault settings. Keep the recovery code: it is shown once and is never saved by the app, unless you explicitly export it to a text file. A lost phone without that code means a lost vault. Browse after unlocking with your device PIN/pattern/password or strong biometrics. Background uploads can run while the phone is locked.
-
-Manual result saving, selected-image saving, automatic new-result saving and resumable whole-gallery import are supported. Images, thumbnails, file names, metadata and per-image keys are encrypted on the phone; the host stores opaque bytes. Vault deletion has its own 24-hour trash and does not remove images from Forge or the phone. Expiry deletes stored ciphertext and wrapped keys; microSD forensic erasure and deletion of older exports/backups cannot be guaranteed.
-
-See [server deployment and manual backup](server/remote-vault/README.md). There is no scheduled backup until you provide an independent destination. Vault connection credentials, keys and pending transfers are kept outside ordinary app and Android backups.
-
-Run `bash tools/full-harness.sh` with JDK 21, Python 3 and a connected Android emulator/device. It runs the server tests, the complete G1–G56 JVM harness from the pinned `codex-context` commit plus the G57 gallery status scenarios, app unit tests, connected Compose tests and the R8 publication build. `bash tools/legacy-harness.sh` runs the legacy harness alone; its two data-dependent classes are skipped unless `FORGEGEN_DEBUG_PASSWORD` and `TAGCOMPLETE_TAGS` are provided as documented on the context branch. Never commit the password or signing key. CI and publication require both the legacy harness and vault checks and retain reports and Compose screenshots for review.

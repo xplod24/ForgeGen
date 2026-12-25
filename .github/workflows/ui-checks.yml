@@ -36,6 +36,16 @@ jobs:
             adb shell chmod 644 /data/misc/user/0/cacerts-added/6b2147c6.0
             ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.ownCa=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
             adb pull /sdcard/Android/data/io.github.xplod24.forgegen/files/ui-screenshots ui-screenshots
+      - name: Results, with the certificate test not skipped
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as xml
+          cases = [c for f in glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True) for c in xml.parse(f).iter("testcase")]
+          ran = [c for c in cases if c.find("skipped") is None]
+          own = [c for c in ran if c.get("classname").endswith("OwnCertificateDeviceTest")]
+          print(f"::notice::Emulator: {len(ran)} of {len(cases)} tests ran, {len(own)} of them with the test CA")
+          assert len(own) == 2, "OwnCertificateDeviceTest was skipped: is the test CA installed?"
+          PY
       - name: Save screenshots and test reports
         if: always()
         uses: actions/upload-artifact@v7

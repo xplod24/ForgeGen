@@ -1,8 +1,23 @@
+## 3.12.0
+**Overhaul** · a lighter app without the Remote Vault and Bridge, and HTTPS with your own certificate on any server
+
+### New
+- **HTTPS with your own certificate, on any server:** ForgeGen trusts the CA certificates you installed in Android's security settings, whatever your server's address is. Updates from GitHub still trust only public authorities.
+- **Test says when the certificate is the problem:** if the phone does not know the CA of your server's certificate, the server dialog tells you to install it.
+
+### Changed
+- **Secure Remote Vault is gone.** If you used it, save the images you need to the phone before this update; the files on your vault server stay there.
+- **ForgeGen Bridge is gone,** with its QR scanner and the camera permission. The extension on your server is left as it is, and generating, the queue and the gallery never needed it.
+- **The built-in homelab certificate and "Install Homelab CA" are gone.** If your server used it, install its CA certificate on the phone: Security > Encryption & credentials > Install a certificate > CA certificate.
+
+### Fixed
+- **The memory meters in the top bar** show at large font sizes again: above 120 % an icon had taken their place.
+
 ## 3.11.1
 **Bugfix** · trust the homelab CA directly in ForgeGen
 
 ### Fixed
-- Connect to `diffusion.local` and `diffusion.home.arpa` with the verified homelab CA bundled in the app. HTTPS still verifies the certificate chain and server name.
+- Connect to the homelab's HTTPS addresses with the verified homelab CA bundled in the app. HTTPS still verifies the certificate chain and server name.
 
 ## 3.11.0
 **Feature** · guided homelab HTTPS setup and expanded Bridge model tools
@@ -13,7 +28,7 @@
 - Queue a download using an exact Civitai or public Hugging Face file link and choose a destination subfolder when the server supports it. Select `civitai.red` or `civitai.com` for downloads by Civitai version and file.
 
 ### Changed
-- ForgeGen accepts user-installed CAs for `diffusion.local` and `diffusion.home.arpa`.
+- ForgeGen accepts user-installed CAs for the homelab's addresses.
 - Update the integration contract to ForgeGen Bridge 1.4.0 / API 1.0. Model details show the path relative to the model root. The delete confirmation includes the model's Civitai Helper metadata.
 
 ## 3.10.0

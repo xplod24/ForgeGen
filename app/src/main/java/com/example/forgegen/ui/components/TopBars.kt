@@ -39,14 +39,17 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.forgegen.AutoUnload
@@ -137,20 +140,36 @@ fun MainTopBar(
                             .clickable(onClickLabel = "Server connection", onClick = onConnectionClick)
                             .padding(start = 12.dp, end = 4.dp),
                 ) {
-                    Text("ForgeGen", fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    ConnectionStatus(connection, pingMs, searchEndsAt, restartingSince)
+                    LimitFontScale(1.3f) {
+                        Text("ForgeGen", fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        ConnectionStatus(connection, pingMs, searchEndsAt, restartingSince)
+                    }
                 }
                 // Only what the server reported, and only while connected (connectionFailed forgets it).
                 if (!showMeters && connection == ServerConnection.CONNECTED) {
                     IconButton(onClick = onMemoryClick) { Icon(Icons.Default.Memory, contentDescription = "Server Memory") }
                 } else if (memory != null && connection == ServerConnection.CONNECTED) {
-                    MemoryMeters(memory, onClick = onMemoryClick)
+                    LimitFontScale(1.1f) { MemoryMeters(memory, onClick = onMemoryClick) }
                 }
                 IconButton(onClick = onGalleryClick) { Icon(Icons.Default.PhotoLibrary, contentDescription = "Gallery") }
                 IconButton(onClick = onSettingsClick) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
             }
         }
     }
+}
+
+/**
+ * The top bar keeps its height (TypingLayout counts on it), so its text grows only up to [max] with the phone's font
+ * size (3.12.0): above that the meters were cut off. The panels a tap opens show the same at the full size.
+ */
+@Composable
+private fun LimitFontScale(
+    max: Float,
+    content: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val limited = if (density.fontScale <= max) density else Density(density.density, max)
+    CompositionLocalProvider(LocalDensity provides limited, content = content)
 }
 
 /** VRAM and RAM as two short bars with "used/total" GB; orange from ServerMemory.ALMOST_FULL on. */
@@ -191,7 +210,10 @@ private fun MeterRow(
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.4.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(32.dp),
+            maxLines = 1,
+            softWrap = false,
+            // 32 dp, growing with the text (measured on its own size: Android enlarges big sizes less than small ones).
+            modifier = Modifier.width(with(LocalDensity.current) { 10.sp.toDp() } * 3.2f),
         )
         MeterTrack(share, color, Modifier.width(36.dp).height(4.dp))
         Text(

@@ -2,91 +2,7 @@
 
 This file maintains the ongoing memory, architectural decisions, and user preferences for the ForgeGen project. It should be consulted and updated regularly.
 
-### Optional ForgeGen Bridge (3.9.0)
-
-- Owner approved the UI proposals and requested full implementation, synthetic tests only and a MINOR release.
-  Bridge is an optional extension, off by default per canonical Forge URL. Its compact main-screen entry appears
-  below the top bar only when enabled; Settings > Server always provides configuration. Root README is updated
-  after the release is published, as explicitly requested. Home-lab/provider live tests belong to the owner.
-- `BridgeViewModel` is a separate Activity-scoped companion; `BridgeController`, `BridgeApi` and `AndroidBridgeStore`
-  never change Forge's existing clients, ViewModel, queue, IIB gallery or AppConfig. No Bridge requests are made when
-  disabled. Reads poll only in foreground views, stop on error and never submit mutations.
-- Public discovery checks Bridge identity/API 1.0 and server UUID before any bearer token or invitation code is sent.
-  QR scanning is local ZXing Android Embedded 4.3.0; camera access is requested only for scanning, with JSON paste as
-  an alternative. Invitation expiry/current profile/server identity are validated; invitation secrets are not saved.
-  The device token and pending intentions use Keystore AES-256-GCM AtomicFiles under noBackupFilesDir, outside settings
-  exports and saved UI state. Redirects are rejected. An upstream authentication challenge remains distinct from pairing.
-- Every mutation has a persisted per-intention key before sending; ambiguous acknowledgments survive recreation and
-  retry with the original method/body/query/key. DELETE and download retry have no JSON body. A retry rejection keeps
-  the original uncertainty. User confirmations precede administration; restart acceptance is not server readiness.
-- Actual capabilities, scopes, privacy policy and all three extension-access flags gate actions. Count-only hides names
-  and file operations. Bridge/built-ins cannot be switched or removed. Next-start extension state stays separate from
-  current state. Server-side Civitai search/download is optional; its API key never enters the phone. This supersedes
-  the historic no-Civitai rule only for this opt-in Bridge supplement; existing Forge model metadata remains separate.
-- `docs/bridge/` retains the owner-supplied contract and full synthetic capability example. `tools/bridge-contract.py`
-  generates 34 DTOs, wire validators and 34 route entries; generated Kotlin is formatted with ktlint. All DTOs remain
-  in the package covered by the existing R8/Gson fields/constructors rule; no production method-name reflection.
-- The stdlib `server/bridge-harness` binds only to loopback and validates against the supplied OpenAPI. App tests walk
-  every endpoint, check pairing/isolation/privacy/idempotency and locally decode QR. Android tests use a fictional Java
-  loopback server, exercise production UI and verify the real Keystore store. Keep the full pinned legacy harness,
-  vault backend and connected emulator gates in both CI and release; no private server/provider calls are needed.
-- Local verification: 280 app unit tests, five native-graphics production UI tests and eight focused G55/G57 legacy
-  cases passed. Inspected the dark Bridge overview/extensions/provider-file and light counts-only screenshots.
-  Final R8 publication build passed; DEX inspection retained all 34 DTO classes/183 fields and scanner activities/views,
-  required scanner layouts, unchanged package, version 3.9.0 / 300900000 and no debuggable flag. Local signing uses the
-  repository debug key; only the CI/release workflow signs with the owner's publication key. Remote CI, connected
-  emulator checks and publication are verified separately before master advances; no live server tests are claimed.
-
-### Verified Bridge publication (2026-11-04)
-
-- Published 3.9.0 from `2b5cefa968ee6fd15fac528f521d26a6c8765429`. Tag `v3.9.0` and master matched that commit at
-  verification; GitHub reported it as the latest release: https://github.com/xplod24/ForgeGen/releases/tag/v3.9.0.
-- Work-branch CI `41826000523` and master Release `41828939242` both succeeded, including the complete G1-G57 legacy
-  harness, vault backend, connected Android emulator, app unit suite and signed R8 build. Local app suite: 280 passed;
-  native-graphics Bridge/settings suite: five passed; focused legacy G55/G57: eight passed. Live home-lab/provider and
-  physical-camera testing remains with the owner. Emulator artifact download through GitHub API was forbidden in this
-  environment; visual inspection used the successful local native-graphics production-screen captures.
-- Downloaded official APK and mapping archive; both matched GitHub's public SHA-256 asset digests. APK: 7,761,614 bytes,
-  `8bdca2cac669f846f1495a956540ee499c5bbfc898d3b0f9b24a107a6406aacd`; mapping.zip:
-  `231f72b0558b046ce884efa5a240a9bdaa37e0ed8ff8861e7360074819476cd4`. Verified a single existing owner certificate,
-  v3 signature, unchanged package, version 3.9.0 / 300900000, target 37, LAN/camera permissions, no debuggable flag,
-  archive integrity and the 3.9.0 changelog inside the APK.
-- Root README was updated only after this published-release verification, as requested. The documentation commit
-  follows the release tag and does not change the APK source or version; Markdown-only pushes are ignored by CI/release.
-
-### Gallery index status and standalone settings (3.8.0)
-
-- The owner approved both mockups and requested a MINOR release. `VERSION_MINOR=8`, patch and micro reset to zero. The gallery gets a persistent, expandable status strip below the tabs, using the existing dark/light theme. Whole-gallery coverage and the current update's work are separate; folder discovery/finalization have no fabricated percentage. Unreadable generation data never removes images.
-- `GalleryIndexProgress` is a single coherent StateFlow snapshot. Progress advances after Room commits each metadata batch, without rereading or resorting the whole index per batch. A normal quiet sync keeps the existing no-full-index/no-all-path-read guarantees. Only a failed sync reloads committed rows so a partially completed first index remains browsable. Server changes and index wipes invalidate old run publications. Counts are loaded from the existing index, without a new database schema or persisted per-image flags.
-- The details panel retains counts after failure, offers Retry, and reports deferred older image details separately. Its expanded area scrolls at large font sizes while preserving space for the gallery. No pause/cancel controls or time estimates were added.
-- The existing settings icon now navigates to the existing `setup` destination, with a matching forward/back slide. `SetupScreen` has its own `FloatingTopBar`; category/home content no longer duplicates the header or reserves space for the generation tray. Both header Back and Android Back use category → clear search → previous screen. The Activity's shared ViewModel and the navigation back stack retain generation state; disposing MainScreen stops its preview subscription rather than the queue.
-- G57 tests live in `tools/harness/` and are linked into the pinned legacy harness alongside the new pure Kotlin status model. They verify initial/incremental counts between real committed batches and failure/retry. Keep all G1–G56 tests as well.
-
-### Android 17 local network access (3.7.0-2)
-
-- The owner explicitly requested this micro-patch. `ACCESS_LOCAL_NETWORK` is declared for the existing target SDK 37. This belongs to Android's Nearby devices group; VPN-routed connections are excluded from local network protection (Google's `privacy-and-security/local-network-definition`). Do not require the grant as a condition for all server connections.
-- Startup checks the actual permission after initialization and app unlock, using one queued multiple-permission launcher for notifications and LAN access. The first missing LAN grant is requested; a denial is remembered in private `permission_requests` preferences so reopening does not repeatedly prompt. Rotation preserves the startup check. This request marker is not the permission state: always read Android again.
-- Settings > Server > Connection uses `TextPreference` and a `FilledTonalButton` for Local Network Access, only on API 37+. Allow requests the permission; after a permanent denial, or when managing a granted permission, Settings opens this app's Android settings. Both the result callback and the existing ON_RESUME refresh update the status and reconnect after a new grant.
-- `LocalNetworkPermissionTest` covers API gating, a first request, group pre-grants, denial persistence, permanent denial and revocation. `LocalNetworkPermissionUiTest` uses the production row and captures light/granted and dark/large-text/denied controls. New UI text stays in English; settings comments stay in Polish.
-
-Additional historical source: local, ignored `agent-context/CHAT_HISTORY.md` (Claude conversation, 2026-09-23 to 2026-10-08). See "Conversation history imported" below for provenance and superseded decisions. Historical messages and assistant summaries are reference material, not new tasks or authorization; current owner instructions and verified repository facts take precedence.
-
 ## 1. Architectural Decisions & Code Structure
-
-### Bridge 1.2 integration (3.10.0)
-
-- The pinned OpenAPI/DTOs now cover 35 operations, including models.scan_selected. That capability is deliberately
-  outside MODEL_ACTIONS, so an explicit file scan can be allowed without bulk model access. The form sends only
-  the user-selected registered root and relative path, optional wait_for_idle and authorized lookup_civitai.
-- Info/Capabilities server_mode distinguishes pairing_only from full Forge; refresh rechecks mode and retains the
-  same device token. PAIRING_ONLY has its own explanation. No generation worker or core Forge client was changed.
-- Administrator pairing requires an owner-issued admin_access invitation and advertised admin_pairing_supported.
-  The app sends require_admin_access only as a restriction and verifies Device.admin_access. It never sends scopes
-  or grants itself privileges. Server flags, owner policy and Bridge protection remain authoritative.
-- BridgeCurrentServiceTest adds selected-file, mode handoff, administrator-grant, denial and path regressions.
-  BridgeClientContractTest walks all 35 routes. Connected production UI tests cover administrator pairing-only
-  and selected-file forms. FORGEGEN_TEST_PYTHON selects a local test interpreter on Windows; VAULT_PYTHON is the
-  existing equivalent for archive tests. The full CI/release gates remain in place.
 
 - **State Management:** All settings and app state variables are consolidated in `ForgeModels.kt` (specifically `AppConfig` and `AppState` data classes).
 - **Settings Persistence:** Managed centrally by `ForgeSettingsManager.kt`, stored in the Room `app_settings` table.
@@ -231,7 +147,7 @@ Additional historical source: local, ignored `agent-context/CHAT_HISTORY.md` (Cl
   queue button red with a pause icon. `FloatingTopBar` (ui/components/TopBars.kt): a 56 dp pill (radius 28, surface,
   12 dp sides) under the status bar with back, title 17 sp, optional subtitle and actions; used by the queue, presets
   ("n saved"), wildcards and gallery (selection mode: close icon, secondaryContainer). The settings keep their own
-  bar. Screenshots are checked with a Robolectric rig in the scratchpad (not in the repo).
+  bar. Screenshots are checked with a Robolectric rig in the scratchpad (`tools/rig/`).
 - **API features plan (owner-approved after 3.0.0-4; mockups: artifact "ForgeGen API Features Proposals"):** four
   releases, each accepted by the owner installing it on the phone; on the owner's "OK" the next one starts without
   asking. 1) 3.0.1 Bugfix: latent hires modes, VAE refresh, model/LoRA pictures (done). 2) 3.1.0 Feature (done): LoRA
@@ -332,7 +248,7 @@ Additional historical source: local, ignored `agent-context/CHAT_HISTORY.md` (Cl
   `loadConfig` did not list `serverStyles` (3.1.0), so it was off after every start;
   `ForgeSettingsManagerConfigTest` now checks by reflection that every `AppConfig` field differs from its default in
   the test, so a field missing in `loadConfig` or the test fails it. **Performance:** the live preview only while
-  `ForgeQueueManager.previewShown` (MainScreen's `DisposableEffect`: not under the settings overlay, not folded while
+  `ForgeQueueManager.previewShown` (MainScreen's `DisposableEffect`: not folded while
   typing, not on other screens) and `livePreview`; background ping while generating 2 s (`pingDelay`); memory by time
   (5 s generating, 10 s idle), only on screen with the meters on, and fresh before a server OOM report
   (`OomLogs.report(readServerMemory = true)`); LoRA metadata only when the customapi LoRA list (`loraInfoKey`: names +
@@ -388,7 +304,7 @@ Additional historical source: local, ignored `agent-context/CHAT_HISTORY.md` (Cl
   `variance()` = the cartesian product per image (LoRA -4..4, CFG 1..30, steps 1..150), the image's own combination
   left out, seed kept, label "Variance · seed · detail 0.7 · CFG 7 · 30 steps"; `varianceCount` > `MAX_VARIANCE_JOBS`
   (100) is not queued (`queueVariance`). Tests: `ImageJobsTest`, harness G39.
-- **Settings screen (2.3.0, the owner chose design "B" of three mockups):** `SetupScreen` has a main page (`SettingsHome`: "Settings", a search field, `ServerCard`, one card of `CategoryRow`s with a summary line each, the version) and one page per `SettingsPage` (`SettingsPageContent`: back arrow + title, then the page's groups, each a `SettingsCard` with `SectionLabel`), switched by `AnimatedContent` (slide + fade, `SETTINGS_PAGE_MS`); Back: page -> main, then clears the search, then closes. Every setting is a `SettingItem(page, group, words, content)` in one list built in `SetupScreen`; pages show their items, the search shows the matching items themselves (real switches) grouped by page. Pages: Server (status + Retry, address, profiles, timeout, diagnostics), Features (3.4.0, the feature switches), Appearance, Notifications (Alerts, Progress with the Now Bar checklist), Queue & Background (overnight, Keep Screen On, battery), Privacy & Security (Privacy, App Lock), Updates (update card, App Version = debug taps, auto install, check), Backup & Data (Backup, Logs, Storage since 3.4.0, Danger Zone), Debug (only when unlocked; leaving debug mode returns to the main page). `SwitchPreference`/`TextPreference` are the rows (DebugPanel uses them too). Shown over MainScreen it gets `belowTopBar = true` (its Scaffold adds no status-bar inset; 2.3.0 left a wide band above "Settings"); the "setup" nav route keeps the insets. `AppState.setupExpandedSections` (the old collapsible sections) is gone. Dialogs are unchanged. The mockups: artifact "ForgeGen Settings Proposals".
+- **Settings screen (2.3.0, the owner chose design "B" of three mockups):** `SetupScreen` has a main page (`SettingsHome`: "Settings", a search field, `ServerCard`, one card of `CategoryRow`s with a summary line each, the version) and one page per `SettingsPage` (`SettingsPageContent`: back arrow + title, then the page's groups, each a `SettingsCard` with `SectionLabel`), switched by `AnimatedContent` (slide + fade, `SETTINGS_PAGE_MS`); Back: page -> main, then clears the search, then closes. Every setting is a `SettingItem(page, group, words, content)` in one list built in `SetupScreen`; pages show their items, the search shows the matching items themselves (real switches) grouped by page. Pages: Server (status + Retry, address, profiles, timeout, diagnostics), Features (3.4.0, the feature switches), Appearance, Notifications (Alerts, Progress with the Now Bar checklist), Queue & Background (overnight, Keep Screen On, battery), Privacy & Security (Privacy, App Lock), Updates (update card, App Version = debug taps, auto install, check), Backup & Data (Backup, Logs, Storage since 3.4.0, Danger Zone), Debug (only when unlocked; leaving debug mode returns to the main page). `SwitchPreference`/`TextPreference` are the rows (DebugPanel uses them too). Since 3.8.0 it is only the "setup" destination, with its own `FloatingTopBar` (`SettingsScaffold`); the overlay on MainScreen is gone. `AppState.setupExpandedSections` (the old collapsible sections) is gone. Dialogs are unchanged. The mockups: artifact "ForgeGen Settings Proposals".
 - **Selected checkpoint:** single source of truth is `ForgeModelManager.selectedModel`. `ForgeNetworkManager` (UI lists, `changeCheckpoint`) writes to it and `ForgeQueueManager` reads it for `override_settings`. Never keep a second copy.
 - **Model/sampler/LoRA lists:** fetched only by `ForgeNetworkManager` (on connect and on URL change). `ForgeRepository` just rebuilds its Retrofit instance when the URL or timeout changes.
 - **Generation state:** `ForgeQueueManager` owns progress, ETA, live preview, status and the queue. The ping loop in `ForgeRepository` pushes server progress via `ForgeQueueManager.updateExternalProgress()`.
@@ -615,6 +531,40 @@ Additional historical source: local, ignored `agent-context/CHAT_HISTORY.md` (Cl
   "+" makes chips; Confirm adds the text not yet a chip), the "Exact Tags" checkbox, `SearchedTags` chips over the
   list (negative "−" in error colors, "exact" after them), the search panel up to 560 dp. Tests: G17-03 (positive,
   negative, several, exact), unit `StatisticsTest`.
+- **3.7.0-3.11.1 (made with Codex, 2026-10-07 to 2026-11-17); what is left of them:**
+  - **Local network access (3.7.0-2):** `ACCESS_LOCAL_NETWORK` (target SDK 37, Android's "Nearby devices" group; traffic
+    through a VPN does not need it, so it is never a condition for connecting). The app's start asks once, together with
+    the notifications (one queued launcher, after the start and the lock); a denial is remembered in the
+    `permission_requests` preferences, which only say that it was asked: read the permission itself every time. Settings >
+    Server > Connection has the row "Local Network Access" on Android 17 (Allow, or the app's Android settings after a
+    permanent denial); a new grant reconnects. Tests: `LocalNetworkPermissionTest`, `LocalNetworkPermissionUiTest`.
+  - **Gallery index bar (3.8.0, the owner picked the mockup):** `GalleryIndexProgress`, one StateFlow snapshot
+    (`ForgeGalleryManager.indexProgress`), moves on after each batch Room has saved, without reading the index again;
+    listing folders and finishing show no percentage. `indexRun` numbers the syncs, so a cancelled one cannot overwrite
+    the next; another server or a wipe resets it. Only a failed sync reloads the index (its saved batches show).
+    `GalleryIndexPanel` under the tabs, details and Retry when tapped. Tests: `GalleryIndexProgressTest`, harness G57,
+    `GalleryIndexPanelUiTest`.
+  - **Settings as their own screen (3.8.0):** the "setup" destination slides in; Back: page -> main, clears the search,
+    then leaves. MainScreen is disposed meanwhile, which stops its live preview but not the queue. Test:
+    `SettingsNavigationUiTest`.
+  - The emulator tests (`app/src/androidTest`) and the harness in CI and before every release.
+- **3.12.0 (minor "Overhaul", the owner's cleanup after Codex, 2026-12-25):**
+  - **Removed, the owner uses neither:** Secure Remote Vault (3.7.0: encrypted copies on an own server; WorkManager,
+    Tink) and ForgeGen Bridge (3.9.0-3.11.0: managing the server through an extension; ZXing, the camera permission),
+    with their servers, contract and tests. They are in git up to v3.11.1. Files they kept under `noBackupFilesDir`
+    stay on phones that used them: the app does not delete someone's keys. Don't bring them back without the owner.
+  - **The owner's own certificates:** `res/xml/network_security.xml` trusts the CAs a user installed on the phone
+    (`src="user"`), for any server; github.com and githubusercontent.com (updates) only the system's. With "user" among
+    the trust anchors Android 17 does not ask for certificate transparency, which a private CA cannot give. This replaced
+    3.11.x's built-in homelab CA, host names and "Install Homelab CA": **nothing of the owner's own network belongs in
+    the app or the repository.** `noAnswerReason` (the server test) names an unknown CA and says what to install.
+    Tests: `OwnCertificateTest`; `OwnCertificateDeviceTest` on the emulator, where ui-checks.yml installs a test CA.
+  - **Main screen:** the memory meters show at every font size again. 3.9.0 hid them above 120 %, as they were cut off
+    there; now `LimitFontScale` (TopBars.kt) stops the bar's text at 130 % and the meters' at 110 %, because the bar's
+    height is fixed (`TypingLayout.TOP_BAR_DP`; Bridge's card under it was not counted there). Rig: `r1c`.
+  - **Tools in `tools/`** (see `tools/README.md`): the harness, the rig and the lint script were on the branch
+    `codex-context`, and CI fetched the harness from a pinned commit there. The harness copies the app's sources by
+    itself now (no links, no `relink.sh`).
 - **R8 rules (since 3.4.1; the owner confirmed the shrunk app works and made R8 permanent):** only the APK built with
   `-Pforgegen.publish` (release.yml, ci.yml) goes through R8 (setup in `app/build.gradle.kts`, rules in
   `app/proguard-rules.pro`). Android Studio builds, the unit tests, the JVM harness and the Robolectric rig all run
@@ -669,6 +619,9 @@ Additional historical source: local, ignored `agent-context/CHAT_HISTORY.md` (Cl
 - **What users generate is up to their server (owner's final decision, 1.6.0):** the app does not judge prompts or hide content; the server enforces its rules (HTTP 403, 1.6.2 removed the app's last own check). Don't add prompt checks back to the app; a refusal is the server's answer.
 - **txt2img only (owner, after 2.3.0-3):** the app is dedicated to txt2img. No img2img, inpainting, ControlNet, the
   extras/upscale endpoints or interrogate (prompt from an image); new ideas must work through txt2img parameters.
+- **A client, not a server (owner, 2026-10-03):** running Forge on the phone itself was considered and declined.
+- **Private things stay out (since 3.12.0):** the repository and the app are public. No host names, addresses,
+  certificates or paths of the owner's own network and computers, and no conversation exports, on any branch.
 - **Ask what kind of help first (owner's request, 2026-10-04):** before starting on a new idea, question or request,
   unless the owner already said which, ask (AskUserQuestion) whether they want **reconnaissance** (research and an
   answer: what is there, what could be done; no code changes), **planning** (a plan to approve before any code) or
@@ -713,7 +666,7 @@ Additional historical source: local, ignored `agent-context/CHAT_HISTORY.md` (Cl
 - **Builds 195-198:** Extracted settings logic from `ForgeRepository` into `ForgeSettingsManager`, modernized the update flow, implemented SHA-256 validation for existing APKs, and polished the active tags UI.
 - All empty legacy directories (`data`, `domain/models`) and temporary scripts have been cleaned up and ignored via `.gitignore`.
 - **Testing Architecture:** Integrated `io.mockk:mockk` and `kotlinx-coroutines-test` into the `testImplementation` to allow comprehensive testing of `ForgeQueueManager` (and future managers) without needing an emulator or physical device.
-- **Code Formatting:** `ktlint.jar` is retained at the project root. Check only changed lines in existing files; whole-file formatting is allowed for new files. The historical command that formatted all Kotlin files is superseded and must not be used for routine changes. UpperCamelCase names of Compose functions are accepted.
+- **Code Formatting:** `ktlint.jar` is retained at the project root. Check only changed lines in existing files; whole-file formatting is allowed for new files. `python3 tools/scripts/lintchanged.py` does that; never run `ktlint -F` over existing files. UpperCamelCase names of Compose functions are accepted.
 - **Build 277 fixes:** see CHANGELOG.md (generation timeout, checkpoint override, progress, settings persistence, lock on cold start, PNG metadata, queue pause UX). Unit tests: `PngMetadataTest`, `ForgeSettingsManagerConfigTest`; `ForgeUpdateManagerTest` fixed to the list-based changelog.
 
 ## 4. Current Outstanding Tasks
@@ -730,6 +683,10 @@ Additional historical source: local, ignored `agent-context/CHAT_HISTORY.md` (Cl
 - **Live Updates beyond Samsung (3.5.0):** not seen on a non-Samsung phone yet (no emulator here); the checklist's
   "Shown as a Live Update" line tells. The owner confirmed the Samsung Now Bar at 2.0.3 and the Live Update on a
   Samsung with the newest Android (16) at 3.5.x (2026-10-01).
+- **Open threads (none started; ask the owner before any):** session memory after every restart, not only after an
+  update (a small change in `SessionMemory.afterUpdate`); gallery sorting and filtering by the indexed details (size,
+  steps, CFG, sampler, seed, file size: the data is there, the panel does not offer it); an install "after this job" (an
+  install while a job runs starts that job again).
 - `app/release/` build outputs and `ktlint.jar` (80 MB) are tracked in git on purpose (owner's choice for this hobby repo); don't untrack them without asking.
 
 ## 5. Ideas Backlog (numbered by the owner; not started until the owner says so)
@@ -744,65 +701,3 @@ Additional historical source: local, ignored `agent-context/CHAT_HISTORY.md` (Cl
    Seed" in section 1).
 6. **Default options per model**: done in 3.0.0 ("Use Model Defaults" in the model's settings, off unless switched on).
    Released together with the main screen redesign (the owner's pick "A") and the What's New bar as the major 3.0.0.
-
-## Secure Remote Vault (3.7.0)
-
-- Optional, off by default, own HTTPS server. No semantic prompt processing; Forge WebUI Neo remains the primary server.
-- `RemoteVault` owns separate Keystore-encrypted settings/manifests in `noBackupFilesDir/remote-vault`, outside Room, settings exports and Coil/session caches. WorkManager queues run only when opted in. Import manifests record source server, IIB prefix, folder frontier, visited folders and per-file progress; switching generation servers pauses import.
-- `VaultCrypto` uses AES-256-GCM for metadata/recovery envelopes and Tink streaming AES256_GCM_HKDF_1MB for originals; a random image keyset lives only inside its encrypted header. HMAC of the original checksum deduplicates retries without exposing its plaintext checksum. Recovery code is independent random 32 bytes, returned only at creation, never persisted by the app.
-- `RemoteVaultPanel` is a separate secure dialog; native unlock gates browsing and ON_STOP clears decrypted headers. Background uploads use the device Keystore without per-use authentication. Only an explicit Save to Phone exposes a verified decrypted original outside private temporary files.
-- Raspberry Pi backend is `server/remote-vault`: opaque authenticated storage, 100 GiB quota, TLS through private Caddy CA, rootless read-only containers, 24h trash and expiry on access/startup/sweeper. The owner accepted logical deletion and microSD limitations, including older backups/copies. Manual backup mechanism only, no scheduler.
-- `tools/full-harness.sh`, `VaultCryptoTest`, `VaultUiTest`, backend tests and reusable `vault-checks.yml` supplement the entire existing unit suite; CI/release depend on backend/emulator verification. No UI screenshots contain recovery codes or private connection credentials.
-
-### Verification handoff (2026-10-07)
-
-- Local unit suite: 242 passing tests, including real Kotlin-encrypted upload/retry/recovery against the shipped Python backend and disabled-vault isolation. Backend: 10 passing tests on Windows and the Raspberry Pi. Manual backup creation, checksum and isolated restore verified. R8 publication build verified locally with the repository's debug signing key; this is not a published release.
-- Connected Compose tests are compiled but have NOT run, and screenshots have NOT been visually approved: the Codex process cannot access Hyper-V and ADB has no connected device. Owner was asked to launch the working Android Studio emulator. Do not mark full-harness or UI verification complete until connected tests and image inspection finish.
-- Work branch is `codex/optional-image-archive`. GitHub push is blocked because the process cannot read Windows Credential Manager (access denied); owner was asked to push the work branch from a normal terminal. CI/workflow files are prepared but no run/release is claimed. After that, inspect Actions, retrieve and visually review screenshot artifacts, then follow the existing master release process. Do not push tags directly.
-
-
-### Claude context imported (2026-10-08)
-
-- Fetched and retained local tracking branch `codex-context` at `97a980d3c97d4f359506d01fd5f045919c65a537`. Read its AGENTS.md, MEMORY.md, agent-context/README.md and WORKLOG.md, plus harness/rig setup and scripts. Local ignored AGENTS.md now carries the imported working rules and the newer owner vault requirements.
-- The context is based on 3.6.2-1 / `499e8bc`, not the newer vault branch. Historical reported baseline: 237 app unit tests; JVM harness G1-G56, 73 classes / 332 tests; Robolectric rig with 76 screenshot scenarios and real Room migration checks. These counts are historical, not new test results.
-- Harness and screenshot rig sources remain available on `codex-context` under `agent-context/`; consult its README before integrating/running them. Run Gradle sequentially, handle the documented G29 password and G38 tag-dataset requirements without committing secrets, compare old/new UI images and inspect intentional changes visually. Do not replace the full pre-existing harness with only vault-specific tests.
-- Preserve R8/Gson field and constructor rules, signing identity, package, existing saved data, minimal changes, English UI/release notes and Polish owner communication. Do not add semantic prompt filtering or IIB `/db/*` calls. Formatting applies only to changed lines/new files; the broad formatting command in section 3 is obsolete.
-- After this fetch, `origin/codex/optional-image-archive` points to `7c8dc36`, matching the local work branch: the previous note that the branch had not reached GitHub is superseded. This does not establish a green Actions run or a release. Connected UI tests and visual verification remain unverified until actually run and inspected.
-
-### Minor release preparation (2026-10-08)
-
-- Owner authorized publication of the already prepared 3.7.0 minor release to master. GitHub SSH authentication now works with the owner's existing key; origin keeps HTTPS fetching and uses SSH for pushing. IDE files belong to the owner and are excluded from the release commit.
-- The complete pinned legacy harness ran against the vault branch's production logic: 73 classes, 323 reported cases, 321 passed and two documented data-dependent class skips (G29/G38), no failures. Historical 332 includes cases inside those classes when their private inputs are available. `tools/legacy-harness.sh` now reproduces this setup on Linux; only Android-native vault storage is stubbed off in the legacy JVM, while real vault encryption and transfers have app/backend tests.
-- Backend: ten tests passed. Robolectric: fourteen existing UI scenarios and three vault control scenarios passed, including the disabled dialog's Close button at 150% font scale. Matched baseline/current fixtures use a loopback endpoint to avoid contacting the owner's Forge server; Windows screenshots use the supplied native Canvas capture method. This does not substitute for the connected emulator checks required in CI.
-- Final app unit suite: 242 passed, no skips; the three-test connected UI APK compiles. R8 publication build passed; all six vault Gson classes retain their fields and constructors in DEX. The local publication build uses the repository's debug key; only CI/release signs the published APK with the owner's release key.
-- Pixel comparison covers both main-screen themes, all settings pages and the gallery's tag/filter controls: eleven images identical, three differing only in version labels, one with the intentional vault row. The added row belongs to the existing Storage group, after Clear Image Cache; its corrected screenshot was regenerated and visually inspected. The three vault screenshots were also visually inspected, with no clipped controls. No recovery codes or connection credentials appear in screenshots.
-- Both CI and release now require the full legacy harness and vault backend/connected UI jobs. Updated checkout/setup-java/upload-artifact actions and validated workflows with actionlint; changed Kotlin lines pass ktlint. Preserve test APKs after connected tests so AGP does not delete screenshot files before their artifact upload. The earlier GitHub run at `7c8dc36` passed both connected tests but failed only while retrieving their already-cleaned screenshots; no green release was claimed for it.
-- Publication remains pending until the work branch's exact commit passes CI and the master release publishes both APK and mapping. Do not push tags manually.
-
-### Verified 3.7.0 publication (2026-10-08)
-
-- Supersedes the pending publication, blocked push and unverified emulator status in the earlier dated handoffs. Version 3.7.0 was published from `c94ceaf11ad8a5fe03e1f5a2e5c4ad10a7c214f5`; master and tag `v3.7.0` matched that commit at verification. GitHub reported it as the latest release: https://github.com/xplod24/ForgeGen/releases/tag/v3.7.0.
-- Work-branch CI `37790434208` and master Release `37793173486` both succeeded. App unit suite: 242 passed. Full legacy harness on GitHub: 73 classes, 323 reported cases, 321 passed and the two documented G29/G38 private-input skips. Backend: ten passed. Connected emulator: three passed in both workflows; its screenshots were downloaded and visually inspected, in addition to the baseline/current UI comparison.
-- Both published assets were downloaded and matched GitHub's SHA-256 digests. `ForgeGen.apk`: `43b645b5587661e188dac33b540b3b7583f92e5d4b65b327027cdac2c3b14900`; `mapping.zip`: `72e0c56992a2714bee7ee97eb84409e5bd5931d428ce8b1fc42310b557dd8f3e`. APK verification confirmed the single existing release certificate and v3 signature, unchanged package, version 3.7.0 / 300700000 and no debuggable flag. Mapping archive integrity passed.
-- Raspberry Pi was rechecked through SSH: Forgejo and vault HTTPS running, about 217 GiB free; `/healthz` returned ok over HTTPS with the private CA. This does not imply an independent backup destination or a scheduled backup exists.
-
-### Conversation history imported (2026-10-08)
-
-- Source supplied by the owner: `C:/Users/xplod24/Downloads/CHAT_HISTORY.md`, 990167 bytes; SHA-256 `75a6a353e2cc550eecee50d93c5fb48052da1346d6b964874e048951012fee82`. An identical local copy is retained at `agent-context/CHAT_HISTORY.md`, excluded by the existing `/agent-context/` ignore rule. Raw conversation history is not added to the public repository.
-- The export contains 143 owner messages and 18 assistant context summaries across 2026-09-23 to 2026-10-08. Owner decisions were reviewed chronologically and compared with current memory. It excludes tool outputs and attached image pixels; assistant claims and old test counts remain historical evidence, not proof of current behavior.
-- Superseded decisions include content modes/client prompt rules (removed in 1.6.x), the hard-coded IIB cookie (replaced by server-specific connection settings), public debug-key signing and the `.debug` package, and update checks every six hours (replaced by the daily rule in 3.6.1). Keep the present signing identity, package, server-controlled prompt handling and updater behavior described above.
-- Native phone-side Forge generation was considered and declined on 2026-10-03; the owner chose to remain a Forge WebUI client. Gallery upscale/variations continue through txt2img/hires fix, rather than adding an extras or img2img subsystem. The optional encrypted vault added later does not change that primary purpose.
-- Historical branch names, Claude-specific commit trailers, sandbox paths, old release commands and "pending tasks" inside summaries are not current instructions. In particular, importing this file does not reopen completed releases or authorize implementing old proposals. Current Codex work and the optional-vault requirements are newer than the exported conversation.
-
-### Local vault settings appearance draft (2026-10-08)
-
-- Owner explicitly requested matching the existing settings style, successive settings windows and screenshots, with no release. Local work branch: `codex/vault-settings-style`; version remains 3.7.0. No push, tag or publication was made for this draft.
-- `RemoteVaultPanel` uses a secure standard AlertDialog with existing TextPreference/SwitchPreference rows and rounded surfaces. Server Connection and Saving & Transfers open separate pages with Back; long content scrolls. Existing connection, recovery, transfer and image actions remain wired to their original operations; phone unlock and ON_STOP clearing still gate browsing.
-- Current draft verification: 242 app unit tests passed; Android test APK compiled. Five Compose UI tests passed in the isolated native-graphics Robolectric rig, covering navigation, callbacks, both themes and enlarged text. Backup & Data was rendered again and matched the pre-change screenshot pixel for pixel. All new dialogs were visually inspected; previews contain no credentials or recovery code.
-- Evidence: `C:/Users/xplod24/Documents/Codex/2026-10-07/h/outputs/vault-ui-style/`. Changed-line lint and git diff whitespace checks passed. This UI draft did not rerun the full legacy harness, connected emulator tests or R8 publication build; the verified 3.7.0 results above concern that published baseline.
-
-### Vault settings micro-patch (3.7.0-1)
-
-- The owner subsequently authorized publishing the appearance draft as a micro-patch to master. VERSION_MICRO is 1, with the major/minor/patch values unchanged. This supersedes the draft's no-release restriction for these changes.
-- Settings reuse the existing secure dialog and preference components. Server Connection and Saving & Transfers open successive windows with a Back action; optional storage, encryption, recovery and background transfers retain their existing operations.
-- The draft already passed 242 app unit tests and five native-graphics Compose tests; Backup & Data matched its pre-change rendering pixel for pixel. Publication must additionally pass the current commit's full legacy harness, backend tests, connected emulator checks and signed R8 CI build before master advances. Earlier results do not replace those release gates.

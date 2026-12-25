@@ -380,6 +380,24 @@ class ShotTest {
         save("r1_top_bar")
     }
 
+    /** The meters stay at large font sizes too (3.12.0; 3.9.0 hid them above 120 %). */
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h420dp-xhdpi")
+    fun r1c_top_bar_large_fonts() {
+        screen {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                for (scale in listOf(1f, 1.3f, 1.5f, 2f)) {
+                    val density = androidx.compose.ui.platform.LocalDensity.current.density
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density, scale),
+                    ) {
+                        MainTopBar(ServerConnection.CONNECTED, 35, 0, normalMemory, {}, {}, {}, {})
+                    }
+                }
+            }
+        }
+        save("r1c_top_bar_large_fonts")
+    }
+
     @Test @Config(sdk = [35], qualifiers = "w360dp-h420dp-xhdpi")
     fun r1b_top_bar_narrow_light() {
         screen(dark = false) {
