@@ -5,6 +5,12 @@ on:
 jobs:
   perf:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 35, target: default }
+          - { api: 36, target: google_apis }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -12,10 +18,23 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-      - run: bash gradlew assembleDebug -Pforgegen.publish
+      - run: |
+          O=app/build/outputs/apk/debug; S=$(ls -d $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          bash gradlew assembleDebug -Pforgegen.publish -PVERSION_MINOR=13 -PVERSION_PATCH=0
+          bash tools/add-install-profile.sh $O/app-debug.apk
+          $S sign --ks app/debug.keystore --ks-pass pass:android $O/app-debug.apk
+          cp $O/app-debug.apk new.apk; cp $O/baselineProfiles/0/app-debug.dm new.dm
+          sed -i 's#"https://api.github.com/"#"http://10.0.2.2:8000/"#' app/src/main/java/com/example/forgegen/ForgeApi.kt
+          bash gradlew assembleDebug -Pforgegen.publish -PVERSION_MINOR=12 -PVERSION_PATCH=9
+          cp $O/app-debug.apk before.apk
+          curl -sSL -o libs.apk https://github.com/xplod24/ForgeGen/releases/download/v3.12.0/ForgeGen.apk
+          P=$(ls $ANDROID_HOME/cmdline-tools/*/bin/profgen | tail -1)
+          $P extractProfile --apk libs.apk --output-dex-metadata libs.dm --profile-format v0_1_5_s
+          ls -l *.apk *.dm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
           arch: x86_64
           script: |
             adb root && adb wait-for-device
