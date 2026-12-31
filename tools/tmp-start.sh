@@ -18,20 +18,25 @@ PY
   [ $? = 0 ] || echo "::error::no config for $look"
   adb push db/forge_db $D/forge_db > /dev/null; adb shell "rm -f $D/forge_db-wal $D/forge_db-shm; chown \$(stat -c %u:%g /data/data/$P) $D/forge_db; restorecon $D/forge_db"
   # The first start in the theme names its splash for the next one, and leaving the app sets light or dark.
-  adb logcat -c; adb shell am start -W -n $A > /dev/null; sleep 5; adb shell input keyevent 3; sleep 2; adb shell am kill $P; sleep 1
-  adb shell "screenrecord --size 540x960 --bit-rate 6000000 --time-limit 6 /sdcard/v.mp4" & sleep 1.2
-  adb shell am start -n $A > /dev/null; wait $!
+  adb logcat -c; adb shell am start -W -n $A > /dev/null; sleep 5; adb shell input keyevent 3; sleep 2; adb shell am force-stop $P; sleep 1
+  # Started as people do it, from the launcher: a start from the shell gets a splash without its icon.
+  adb shell input swipe 540 1900 540 500 200; sleep 1.5; adb shell uiautomator dump /sdcard/u.xml > /dev/null; adb pull /sdcard/u.xml u.xml > /dev/null
+  TAP=$(python3 -c "
+import re;t=open('u.xml').read();m=re.search(r'text=\"ForgeGen\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',t);a=list(map(int,m.groups())) if m else [0,0,0,0];print((a[0]+a[2])//2,(a[1]+a[3])//2-20)")
+  echo "icon of ForgeGen at $TAP"
+  adb shell "screenrecord --size 540x960 --bit-rate 8000000 --time-limit 8 /sdcard/v.mp4" & sleep 1.2
+  adb shell input tap $TAP; wait $!
   adb logcat -d | grep -E "AndroidRuntime|MainActivity.*(Could not|failed)|Displayed.*forgegen" | tail -5
   adb pull /sdcard/v.mp4 $look.mp4 > /dev/null
-  $FF -v error -y -i $look.mp4 -vf "fps=30,scale=135:-1" -q:v 6 f_%03d.jpg
+  $FF -v error -y -i $look.mp4 -vf "fps=30,scale=112:-1" -q:v 6 f_%03d.jpg
   python3 - $look <<'PY'
 import sys,glob,base64,io
 from PIL import Image, ImageChops
 fs=[Image.open(f).convert('RGB') for f in sorted(glob.glob('f_*.jpg'))]
 first=next((i for i in range(1,len(fs)) if sum(ImageChops.difference(fs[i],fs[0]).resize((8,8)).tobytes())>8*8*3*12),0)
-pick=fs[max(0,first-1):first+96:4][:24]
-w,h=pick[0].size; s=Image.new('RGB',(12*(w+2),2*(h+2)),(120,120,120))
-for i,f in enumerate(pick): s.paste(f,((i%12)*(w+2),(i//12)*(h+2)))
+pick=fs[max(0,first-1)::3][:48]
+w,h=pick[0].size; s=Image.new('RGB',(16*(w+2),3*(h+2)),(120,120,120))
+for i,f in enumerate(pick): s.paste(f,((i%16)*(w+2),(i//16)*(h+2)))
 b=io.BytesIO(); s.save(b,'JPEG',quality=62); d=base64.b64encode(b.getvalue()).decode()
 print(f'STRIP {sys.argv[1]} frames={len(fs)} first={first} {len(d)}')
 for i in range(0,len(d),4000): print(f'STRIP64 {sys.argv[1]} {d[i:i+4000]}')
