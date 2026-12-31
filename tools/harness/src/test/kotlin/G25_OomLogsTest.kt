@@ -24,7 +24,7 @@ class G25_OomLogsTest {
 
         @BeforeClass @JvmStatic fun init() {
             TestApp.start()
-            CoroutineScope(Dispatchers.IO).launch { vm.toastMessage.collect { toasts += it } }
+            CoroutineScope(Dispatchers.Unconfined).launch { vm.toastMessage.collect { toasts += it } }
         }
 
         fun reports() = TestApp.app.resolver.rows.values.filter { it.relativePath.startsWith("Download") }

@@ -122,7 +122,7 @@ class G44_ServerQueueAndControlTest {
         @BeforeClass @JvmStatic fun init() {
             ForgeRepository.searchPingMs = 300
             TestApp.start(custom = { ex, path, body -> MockServer.route(ex, path, body) })
-            GlobalScope.launch(Dispatchers.IO) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
+            GlobalScope.launch(Dispatchers.Unconfined) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
         }
 
         fun calls(path: String) = TestApp.forge.calls(path)

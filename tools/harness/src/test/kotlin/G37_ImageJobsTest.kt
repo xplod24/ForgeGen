@@ -68,7 +68,7 @@ class G37_ImageJobsTest {
 
         @BeforeClass @JvmStatic fun init() {
             TestApp.start(custom = { ex, path, body -> forgeLike(ex, path, body) })
-            GlobalScope.launch(Dispatchers.IO) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
+            GlobalScope.launch(Dispatchers.Unconfined) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
         }
 
         fun payloads() = TestApp.forge.txt2imgPayloads()

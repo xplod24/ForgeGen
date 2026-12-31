@@ -31,7 +31,7 @@ class G29_DebugModeTest {
         @BeforeClass @JvmStatic fun init() {
             org.junit.Assume.assumeTrue("FORGEGEN_DEBUG_PASSWORD is not set", PASSWORD.isNotEmpty())
             TestApp.start()
-            CoroutineScope(Dispatchers.IO).launch { vm.toastMessage.collect { toasts += it } }
+            CoroutineScope(Dispatchers.Unconfined).launch { vm.toastMessage.collect { toasts += it } }
         }
     }
 

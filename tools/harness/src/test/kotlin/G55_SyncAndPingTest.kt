@@ -29,7 +29,7 @@ class G55_SyncAndPingTest {
 
         @BeforeClass @JvmStatic fun init() {
             TestApp.start(custom = { ex, path, body -> MockIib.route(ex, path, body) })
-            GlobalScope.launch(Dispatchers.IO) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
+            GlobalScope.launch(Dispatchers.Unconfined) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
             GlobalScope.launch(Dispatchers.IO) { ForgeGalleryManager.allImages.collect { } }
             awaitUntil("index loaded") { ForgeGalleryManager.indexLoaded.value }
         }

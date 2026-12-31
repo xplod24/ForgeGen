@@ -52,7 +52,7 @@ class G41_HiresListsTest {
                     else -> false
                 }
             })
-            GlobalScope.launch(Dispatchers.IO) { TestApp.vm.toastMessage.collect { toasts += it } }
+            GlobalScope.launch(Dispatchers.Unconfined) { TestApp.vm.toastMessage.collect { toasts += it } }
         }
     }
 

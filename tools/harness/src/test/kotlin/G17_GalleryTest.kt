@@ -124,7 +124,7 @@ class G17_GalleryTest {
         @BeforeClass @JvmStatic fun init() {
             // No gallery folder in the settings: it must come from the server's extension.
             TestApp.start(custom = { ex, path, body -> MockIib.route(ex, path, body) })
-            GlobalScope.launch(Dispatchers.IO) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
+            GlobalScope.launch(Dispatchers.Unconfined) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
             // The tabs' lists only compute while someone collects them (WhileSubscribed), like the gallery screen.
             GlobalScope.launch(Dispatchers.IO) { ForgeGalleryManager.folderView.collect { } }
             GlobalScope.launch(Dispatchers.IO) { ForgeGalleryManager.favoriteImages.collect { } }

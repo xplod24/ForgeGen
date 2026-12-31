@@ -141,7 +141,7 @@ class G43_GalleryFilesTest {
 
         @BeforeClass @JvmStatic fun init() {
             TestApp.start(custom = { ex, path, body -> MockIibFiles.route(ex, path, body) })
-            GlobalScope.launch(Dispatchers.IO) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
+            GlobalScope.launch(Dispatchers.Unconfined) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
             GlobalScope.launch(Dispatchers.IO) { ForgeGalleryManager.folderView.collect { } }
             GlobalScope.launch(Dispatchers.IO) { ForgeGalleryManager.favoriteImages.collect { } }
             GlobalScope.launch(Dispatchers.IO) { ForgeGalleryManager.allImages.collect { } }

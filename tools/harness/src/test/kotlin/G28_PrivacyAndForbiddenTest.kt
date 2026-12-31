@@ -51,7 +51,7 @@ class G28_PrivacyAndForbiddenTest {
                     wildcardRows["outfit"] = WildcardEntity("outfit", "nude")
                 },
             )
-            CoroutineScope(Dispatchers.IO).launch { vm.toastMessage.collect { toasts += it } }
+            CoroutineScope(Dispatchers.Unconfined).launch { vm.toastMessage.collect { toasts += it } }
         }
 
         fun calls() = TestApp.forge.calls("/sdapi/v1/txt2img").size

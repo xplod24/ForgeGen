@@ -44,8 +44,8 @@ class G39_ModelSettingsTest {
             TestApp.start(custom = { ex, path, body ->
                 if (path == "/sdapi/v1/sd-modules") json(ex, MODULES) else MockIib.route(ex, path, body)
             })
-            GlobalScope.launch(Dispatchers.IO) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
-            GlobalScope.launch(Dispatchers.IO) { vm.toastMessage.collect { toasts += it } }
+            GlobalScope.launch(Dispatchers.Unconfined) { ForgeSettingsManager.snackbarMessage.collect { toasts += it } }
+            GlobalScope.launch(Dispatchers.Unconfined) { vm.toastMessage.collect { toasts += it } }
         }
 
         fun payloads() = TestApp.forge.txt2imgPayloads()
