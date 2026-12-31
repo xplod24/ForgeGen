@@ -5,6 +5,7 @@ adb install -r app.apk; adb shell pm grant $P android.permission.POST_NOTIFICATI
 adb shell am start -W -n $A > /dev/null; sleep 6; adb shell input keyevent 3; sleep 2; adb shell am force-stop $P
 adb shell ls -l $D
 for look in $LOOKS; do
+  adb shell am force-stop $P; sleep 1
   mkdir -p db && rm -f db/*; for f in forge_db forge_db-wal forge_db-shm; do adb pull $D/$f db/$f > /dev/null 2>&1; done
   python3 - $look <<'PY'
 import json,sqlite3,sys
@@ -24,6 +25,7 @@ PY
   TAP=$(python3 -c "
 import re;t=open('u.xml').read();m=re.search(r'text=\"ForgeGen\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',t);a=list(map(int,m.groups())) if m else [0,0,0,0];print((a[0]+a[2])//2,(a[1]+a[3])//2-20)")
   echo "icon of ForgeGen at $TAP"
+  [ "$TAP" = "0 -20" ] && { adb shell input swipe 540 1900 540 300 150; sleep 3; adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml u.xml; TAP="108 746"; grep -oE 'text="[A-Za-z]+"' u.xml | head; }
   adb shell "screenrecord --size 540x960 --bit-rate 8000000 --time-limit 8 /sdcard/v.mp4" & sleep 1.2
   adb shell input tap $TAP; wait $!
   adb logcat -d | grep -E "AndroidRuntime|MainActivity.*(Could not|failed)|Displayed.*forgegen" | tail -5
