@@ -439,7 +439,6 @@ class ShotTest {
      */
     private fun entrances(only: List<String>) {
         val vm = vm()
-        vm.saveConfig(vm.config.value.copy(mainOpenRows = emptyList()))
         ForgeQueueManager.clearQueue()
         compose.mainClock.autoAdvance = false
         val look = androidx.compose.runtime.mutableStateOf(looks.first())

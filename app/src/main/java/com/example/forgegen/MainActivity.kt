@@ -263,6 +263,9 @@ private fun AppLockScreen(onUnlock: () -> Unit) {
 private const val SPLASH_MIN_MS = 1_300L
 private const val SPLASH_MAX_MS = 1_500L
 
+// How long after that the covered screen waits for the splash's exit animation before it opens without one.
+private const val NO_SPLASH_MS = 800L
+
 // The splash with other spark routes (tools/splash/gen_splash.py); one is picked for each next start.
 private val SPLASH_ROUTE_THEMES =
     intArrayOf(
@@ -327,26 +330,26 @@ class MainActivity : ComponentActivity() {
     private val curtain = Animatable(1f)
     private var curtainOf by mutableStateOf<ThemeEntrance?>(null)
 
+    // The main screen is covered from its first frame until it opens (3.14.0): Android takes the splash away a moment
+    // before it hands it over for its exit, and the finished screen used to flash up in between.
+    private var covered by mutableStateOf(false)
+
     private fun entranceNow() = viewModel.config.value.entrance(hasPicture = ThemePicture.version(this).value != 0L)
 
-    /**
-     * The splash leaves: the anvil grows and fades while the main screen opens in a circle from the middle, or in the
-     * chosen theme's own way (EntranceCurtain). The screen is hidden first (under the splash, so nothing flashes) and
-     * revealed while the splash fades out.
-     */
-    private fun playSplashExit(provider: SplashScreenViewProvider) {
-        val entrance = entranceNow()
-        val themed = entrance != ThemeEntrance.FORGE
+    /** The main screen opens: in a circle from the middle, or in the chosen theme's own way (EntranceCurtain). */
+    private fun openMainScreen(entrance: ThemeEntrance) {
         // AndroidUiDispatcher.Main brings Compose's frame clock, which animateTo needs: on the plain main dispatcher it
         // threw and closed the app as soon as the splash left (2.0.0). Whatever happens, the screen ends up fully shown.
         lifecycleScope.launch(AndroidUiDispatcher.Main) {
             try {
-                if (themed) {
+                if (entrance != ThemeEntrance.FORGE) {
                     curtain.snapTo(0f)
                     curtainOf = entrance
+                    covered = false
                     curtain.animateTo(1f, tween(entrance.openMs, easing = LinearEasing)) // each curtain has its own timing
                 } else {
                     reveal.snapTo(0f)
+                    covered = false
                     reveal.animateTo(1f, tween(entrance.openMs, easing = FastOutSlowInEasing))
                 }
             } catch (e: CancellationException) {
@@ -354,6 +357,7 @@ class MainActivity : ComponentActivity() {
             } catch (e: Exception) {
                 android.util.Log.w("MainActivity", "The reveal animation failed", e)
             } finally {
+                covered = false
                 curtainOf = null
                 withContext(NonCancellable) {
                     reveal.snapTo(1f)
@@ -361,7 +365,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        val grown = if (themed) 1.25f else 1.8f // the themes' drawings fade almost where they are: the curtain moves
+    }
+
+    /** The splash leaves: its drawing grows and fades while the main screen opens under it. */
+    private fun playSplashExit(provider: SplashScreenViewProvider) {
+        val entrance = entranceNow()
+        openMainScreen(entrance)
+        // The themes' drawings fade almost where they are: there the curtain moves.
+        val grown = if (entrance == ThemeEntrance.FORGE) 1.8f else 1.25f
         try {
             provider.iconView
                 .animate()
@@ -494,9 +505,20 @@ class MainActivity : ComponentActivity() {
         // at most SPLASH_MAX_MS; a slower start then shows its status (StartupScreen). The server is not waited for.
         val splash = installSplashScreen()
         val splashShownAt = SystemClock.uptimeMillis()
+        covered = savedInstanceState == null // a recreated screen (e.g. rotation) has no splash and does not open again
+        var released = false
         splash.setKeepOnScreenCondition {
             val shownFor = SystemClock.uptimeMillis() - splashShownAt
-            shownFor < SPLASH_MIN_MS || (!(viewModel.isStarted.value && mainShown) && shownFor < SPLASH_MAX_MS)
+            val keep = shownFor < SPLASH_MIN_MS || (!(viewModel.isStarted.value && mainShown) && shownFor < SPLASH_MAX_MS)
+            if (!keep && !released) {
+                released = true
+                // Without a splash (some starts have none) nobody calls playSplashExit: the screen opens by itself.
+                lifecycleScope.launch {
+                    delay(NO_SPLASH_MS)
+                    if (covered) openMainScreen(entranceNow())
+                }
+            }
+            keep
         }
         splash.setOnExitAnimationListener { provider -> playSplashExit(provider) }
 
@@ -879,6 +901,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    if (covered) Spacer(Modifier.fillMaxSize().zIndex(200f).background(entranceGround(entrance, darkTheme)))
                     // The chosen theme's curtain, opening onto all of this right after the splash (3.14.0).
                     curtainOf?.let { opening ->
                         EntranceCurtain(
