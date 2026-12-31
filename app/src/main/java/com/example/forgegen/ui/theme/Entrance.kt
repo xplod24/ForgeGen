@@ -76,6 +76,30 @@ internal fun entranceGround(
         ThemeEntrance.PICTURE -> if (dark) rgb(0x0C1018) else rgb(0xF4F7FD)
     }
 
+/**
+ * The time of an opening of [totalMs], from the times of its frames: at a start one frame can take as long as half the
+ * opening, and by the plain clock most of it would never be seen. So a late frame counts as [LATE_MS] at most, but the
+ * whole takes no more than three times as long as it should.
+ */
+internal class OpeningClock(
+    private val totalMs: Int,
+) {
+    private var first = -1L
+    private var last = -1L
+    private var passed = 0L
+
+    /** How far the opening is (0..1) in the frame of [nowMs]. */
+    fun at(nowMs: Long): Float {
+        if (first < 0) first = nowMs else passed += (nowMs - last).coerceIn(0, LATE_MS)
+        last = nowMs
+        return if (nowMs - first >= totalMs * 3L) 1f else (passed / totalMs.toFloat()).coerceAtMost(1f)
+    }
+
+    private companion object {
+        const val LATE_MS = 40L
+    }
+}
+
 /** The curtain of [entrance] over everything under it; [progress] is read only while drawing. */
 @Composable
 internal fun EntranceCurtain(

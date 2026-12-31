@@ -148,7 +148,8 @@ progress and browses the results, at home on the same Wi-Fi or from anywhere thr
   paused queue and its progress) and a "What's New" bar offers the release notes.
 - **Themes:** the plain Forge look, **Vice** (a neon sunset over the coast), **Elemental** (fire, water, earth or air)
   and **AnimeHero** (three original heroes or your own picture, with buttons in its color), each light or dark, with a
-  background that moves a little and rests while the queue works.
+  background that moves a little and rests while the queue works. Each theme also opens the app in its own way: a flame
+  that burns the screen open, a sword's cut, sliding doors and more.
 - The license, its full text and a link to the source code in Settings > Updates > License.
 
 ## Requirements
@@ -280,7 +281,7 @@ ForgeGen/
 │   ├── harness/                  the app's logic on a JVM against a mock Forge server (G1-G57)
 │   ├── rig/                      screenshots of the screens without a phone, database migration tests
 │   ├── scripts/                  ktlint on changed lines, screenshot comparison
-│   ├── splash/                   generates the splash animation
+│   ├── splash/                   generates the splash animations: the anvil and one for each theme
 │   ├── add-install-profile.sh    puts the install profile into the published APK, so updates run at full speed at once
 │   └── sign-apk.sh               signs the published APK with ForgeGen's key
 ├── .github/workflows/            ci.yml (work branches), release.yml (master) and the checks both run

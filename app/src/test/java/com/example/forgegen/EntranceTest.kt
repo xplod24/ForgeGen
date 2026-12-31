@@ -140,4 +140,28 @@ class EntranceTest {
             }
         }
     }
+
+    @Test
+    fun `the opening runs by its time on a quick phone`() {
+        val clock = OpeningClock(totalMs = 900)
+        assertEquals(0f, clock.at(5_000), 0f)
+        assertEquals(.5f, (1..45).map { clock.at(5_000L + it * 10) }.last(), .001f)
+        assertEquals(1f, (46..95).map { clock.at(5_000L + it * 10) }.last(), 0f)
+    }
+
+    @Test
+    fun `a late frame does not swallow the opening`() {
+        val clock = OpeningClock(totalMs = 900)
+        clock.at(0)
+        val afterStall = clock.at(700) // the first frame of a start can take that long
+        assertTrue("$afterStall", afterStall < .06f)
+        assertTrue(clock.at(716) > afterStall)
+    }
+
+    @Test
+    fun `but it never keeps anybody waiting`() {
+        val clock = OpeningClock(totalMs = 900)
+        val shown = generateSequence(0L) { it + 300 }.takeWhile { clock.at(it) < 1f }.toList()
+        assertTrue("over after ${shown.last()} ms", shown.last() <= 2_700)
+    }
 }

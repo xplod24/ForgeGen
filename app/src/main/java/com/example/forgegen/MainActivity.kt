@@ -1,9 +1,9 @@
 package com.example.forgegen
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -15,7 +15,6 @@ import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.view.animation.AccelerateInterpolator
 import androidx.activity.viewModels
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.drawWithContent
@@ -49,7 +48,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -324,10 +322,10 @@ class MainActivity : ComponentActivity() {
     @Volatile private var mainShown = false
 
     // How far the screen is revealed from the middle when the splash leaves (1 = all of it).
-    private val reveal = Animatable(1f)
+    private val reveal = mutableFloatStateOf(1f)
 
     // A theme's own way onto the main screen (3.14.0): its curtain while it opens, 0 (closed) to 1, and which one.
-    private val curtain = Animatable(1f)
+    private val curtain = mutableFloatStateOf(1f)
     private var curtainOf by mutableStateOf<ThemeEntrance?>(null)
 
     // The main screen is covered from its first frame until it opens (3.14.0): Android takes the splash away a moment
@@ -338,20 +336,23 @@ class MainActivity : ComponentActivity() {
 
     /** The main screen opens: in a circle from the middle, or in the chosen theme's own way (EntranceCurtain). */
     private fun openMainScreen(entrance: ThemeEntrance) {
-        // AndroidUiDispatcher.Main brings Compose's frame clock, which animateTo needs: on the plain main dispatcher it
-        // threw and closed the app as soon as the splash left (2.0.0). Whatever happens, the screen ends up fully shown.
+        // AndroidUiDispatcher.Main brings Compose's frame clock, which withFrameMillis needs: on the plain main dispatcher
+        // it threw and closed the app as soon as the splash left (2.0.0). Whatever happens, the screen ends up fully shown.
         lifecycleScope.launch(AndroidUiDispatcher.Main) {
             try {
-                if (entrance != ThemeEntrance.FORGE) {
-                    curtain.snapTo(0f)
-                    curtainOf = entrance
-                    covered = false
-                    curtain.animateTo(1f, tween(entrance.openMs, easing = LinearEasing)) // each curtain has its own timing
-                } else {
-                    reveal.snapTo(0f)
-                    covered = false
-                    reveal.animateTo(1f, tween(entrance.openMs, easing = FastOutSlowInEasing))
-                }
+                if (!ValueAnimator.areAnimatorsEnabled()) return@launch // Android's animations are switched off
+                val clock = OpeningClock(entrance.openMs)
+                if (entrance == ThemeEntrance.FORGE) reveal.floatValue = 0f else curtain.floatValue = 0f
+                curtainOf = entrance.takeIf { it != ThemeEntrance.FORGE }
+                covered = false
+                do {
+                    val passed = withFrameMillis { clock.at(it) }
+                    if (entrance == ThemeEntrance.FORGE) {
+                        reveal.floatValue = FastOutSlowInEasing.transform(passed)
+                    } else {
+                        curtain.floatValue = passed // each curtain has its own timing
+                    }
+                } while (passed < 1f)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -359,10 +360,8 @@ class MainActivity : ComponentActivity() {
             } finally {
                 covered = false
                 curtainOf = null
-                withContext(NonCancellable) {
-                    reveal.snapTo(1f)
-                    curtain.snapTo(1f)
-                }
+                reveal.floatValue = 1f
+                curtain.floatValue = 1f
             }
         }
     }
@@ -734,7 +733,7 @@ class MainActivity : ComponentActivity() {
             ForgeTheme(style, defaultTypography, defaultShapes) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Surface(
-                        modifier = Modifier.fillMaxSize().circularReveal { reveal.value },
+                        modifier = Modifier.fillMaxSize().circularReveal { reveal.floatValue },
                         color = style.solid,
                         contentColor = MaterialTheme.colorScheme.onBackground,
                     ) {
@@ -909,7 +908,7 @@ class MainActivity : ComponentActivity() {
                             darkTheme,
                             style.colors.primary to style.colors.secondary,
                             Modifier.zIndex(200f),
-                        ) { curtain.value }
+                        ) { curtain.floatValue }
                     }
                 }
             }

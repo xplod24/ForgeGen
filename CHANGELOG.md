@@ -1,3 +1,15 @@
+## 3.14.0
+**Feature** · every theme opens the app in its own way
+
+### New
+- **An opening for every theme:** the splash and the way onto the main screen now belong to the theme you chose, light or dark. If you already use a theme, the first start after this update still shows the anvil; from the next one on it is the theme's own.
+- **Vice:** the sun rises between two palms, the name lights up like a neon sign, and the sunset opens like blinds.
+- **Elemental:** a flame burns the screen open, a drop fills and the sea drains away, a sprout breaks the ground into falling stones, or gusts blow the clouds apart.
+- **AnimeHero:** the Ronin cuts the red sun in two, the Star Mage draws a magic circle and opens a star, and the Kitsune's foxfires light a mask before the shrine's doors slide open. My Picture opens with a comic's speed lines in your picture's colors.
+
+### Fixed
+- **The main screen no longer flashes up** for a moment between the splash and its opening animation, also in the plain Forge theme.
+
 ## 3.13.0
 **Feature** · three new themes: Vice, Elemental and AnimeHero, and later updates that run at full speed at once
 

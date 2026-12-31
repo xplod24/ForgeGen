@@ -13,7 +13,7 @@ tools/
 ├── scripts/
 │   ├── lintchanged.py   ktlint on the changed lines only
 │   └── cmpshots.py      compares two folders of screenshots pixel by pixel
-├── splash/              generates the splash animation's drawables
+├── splash/              generates the splash drawables: gen_splash.py (the anvil), gen_theme_splash.py (the themes)
 ├── full-check.sh        everything CI checks, one after another (needs an emulator or a phone)
 ├── add-install-profile.sh  puts Gradle's install profile into the published APK, before it is signed (CI)
 └── sign-apk.sh          signs the published APK with ForgeGen's key (CI)
@@ -110,7 +110,8 @@ Robolectric draws the real Compose screens on the JVM, and `ShotTest` saves each
   another, and run `python3 tools/scripts/cmpshots.py <before> <after>`: unchanged screens must be identical, the
   changed ones are then looked at (crop and view them).
 - **Names:** the letters roughly follow the releases (`o*`/`p*` 3.0.0, `q*`/`r*` 3.0.0-4, `s*`/`t*` 3.0.1-3.1.0,
-  `u*`/`v*` 3.2.0-3.3.0, `x*` the themes of 3.13.0, `k*`/`l*`/`f*` 3.4-3.5, `z0`-`z9` the settings pages after the 3.6.1 split, `z10`/`z11` the
+  `u*`/`v*` 3.2.0-3.3.0, `x*` the themes of 3.13.0, `y1_*` the curtains of 3.14.0
+  frame by frame (`ENTRANCE_FRAMES=30` for a film), `k*`/`l*`/`f*` 3.4-3.5, `z0`-`z9` the settings pages after the 3.6.1 split, `z10`/`z11` the
   gallery's tag search). Add a test for each new screen or state.
 - **Tips:** a click needs `compose.onNode(...).performClick()` then `compose.mainClock.autoAdvance = true;
   compose.waitForIdle()` before `save(...)`, or the shot shows the screen before the click. The rig's copy keeps its own
