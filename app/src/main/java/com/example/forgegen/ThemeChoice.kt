@@ -57,6 +57,47 @@ enum class ThemeHero(
 val AppConfig.wantsOwnPicture: Boolean
     get() = ThemeStyle.of(themeStyle) == ThemeStyle.ANIME_HERO && ThemeHero.of(themeHero) == ThemeHero.MY_PICTURE
 
+/**
+ * How the app opens (3.14.0): each look of a theme has its own splash and its own way onto the main screen, the
+ * curtain, which takes [openMs] (ui/theme/Entrance.kt).
+ */
+enum class ThemeEntrance(
+    val openMs: Int,
+) {
+    /** The app's own look: the anvil and a growing circle. */
+    FORGE(650),
+    VICE(950),
+    FIRE(950),
+    WATER(1_000),
+    EARTH(1_050),
+    AIR(950),
+    RONIN(950),
+    STAR_MAGE(950),
+    KITSUNE(1_000),
+    PICTURE(850),
+}
+
+/** The entrance of the chosen theme. [hasPicture]: the user's picture is on this phone; without it the theme shows a hero. */
+fun AppConfig.entrance(hasPicture: Boolean): ThemeEntrance =
+    when (ThemeStyle.of(themeStyle)) {
+        ThemeStyle.FORGE -> ThemeEntrance.FORGE
+        ThemeStyle.VICE -> ThemeEntrance.VICE
+        ThemeStyle.ELEMENTAL ->
+            when (ThemeElement.of(themeElement)) {
+                ThemeElement.FIRE -> ThemeEntrance.FIRE
+                ThemeElement.WATER -> ThemeEntrance.WATER
+                ThemeElement.EARTH -> ThemeEntrance.EARTH
+                ThemeElement.AIR -> ThemeEntrance.AIR
+            }
+        ThemeStyle.ANIME_HERO ->
+            when (ThemeHero.of(themeHero)) {
+                ThemeHero.RONIN -> ThemeEntrance.RONIN
+                ThemeHero.STAR_MAGE -> ThemeEntrance.STAR_MAGE
+                ThemeHero.KITSUNE -> ThemeEntrance.KITSUNE
+                ThemeHero.MY_PICTURE -> if (hasPicture) ThemeEntrance.PICTURE else ThemeEntrance.RONIN
+            }
+    }
+
 /** How much of the user's picture the theme covers, in percent (AppConfig.themePictureDim). */
 object ThemePictureDim {
     const val DEFAULT = 35

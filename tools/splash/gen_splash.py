@@ -74,7 +74,7 @@ def load_font(path):
     return TTFont(io.BytesIO(raw.getvalue())), raw.getvalue()
 
 
-def letters_for(path):
+def letters_for(path, width=TEXT_W, baseline=BASELINE):
     font, raw = load_font(path)
     hbfont = hb.Font(hb.Face(hb.Blob(raw)))
     buf = hb.Buffer()
@@ -92,16 +92,16 @@ def letters_for(path):
         bp = BoundsPen(gs)
         gs[name].draw(bp)
         xs += [bp.bounds[0] + gx, bp.bounds[2] + gx]
-    k = TEXT_W / (max(xs) - min(xs))
-    left = CX - TEXT_W / 2 - min(xs) * k
+    k = width / (max(xs) - min(xs))
+    left = CX - width / 2 - min(xs) * k
     letters = []
     for i, (name, gx, gy) in enumerate(glyphs):
         pen = SVGPathPen(gs, ntos=fmt)
-        gs[name].draw(TransformPen(pen, (k, 0, 0, -k, left + gx * k, BASELINE - gy * k)))  # y down
+        gs[name].draw(TransformPen(pen, (k, 0, 0, -k, left + gx * k, baseline - gy * k)))  # y down
         bp = BoundsPen(gs)
         gs[name].draw(bp)
         x0, y0, x1, y1 = bp.bounds
-        box = [left + (x0 + gx) * k, BASELINE - y1 * k, left + (x1 + gx) * k, BASELINE - y0 * k]
+        box = [left + (x0 + gx) * k, baseline - y1 * k, left + (x1 + gx) * k, baseline - y0 * k]
         letters.append({"ch": TEXT[i], "d": pen.getCommands(), "box": [round(v, 2) for v in box]})
     return letters
 

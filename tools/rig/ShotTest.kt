@@ -433,6 +433,56 @@ class ShotTest {
         }
     }
 
+    /**
+     * The curtains of 3.14.0 over the main screen, frame by frame: "y1_<look>_<per mille>". The frames come from the
+     * environment for a film (ENTRANCE_FRAMES=60), otherwise a few for a look at them.
+     */
+    private fun entrances(only: List<String>) {
+        val vm = vm()
+        vm.saveConfig(vm.config.value.copy(mainOpenRows = emptyList()))
+        ForgeQueueManager.clearQueue()
+        compose.mainClock.autoAdvance = false
+        val look = androidx.compose.runtime.mutableStateOf(looks.first())
+        val progress = androidx.compose.runtime.mutableFloatStateOf(1f)
+        compose.setContent {
+            val (name, config, dark) = look.value
+            val style = androidx.compose.runtime.remember(look.value) { forgeStyle(config, dark) }
+            ForgeTheme(style) {
+                androidx.compose.foundation.layout.Box {
+                    Surface(color = style.solid, contentColor = MaterialTheme.colorScheme.onBackground, modifier = Modifier.fillMaxSize()) {
+                        ThemeBackdrop(style, moving = false)
+                        MainScreen(viewModel = vm, navController = rememberNavController())
+                    }
+                    val entrance = if (name.startsWith("picture")) ThemeEntrance.PICTURE else config.entrance(hasPicture = false)
+                    EntranceCurtain(entrance, dark, style.colors.primary to style.colors.secondary) { progress.floatValue }
+                }
+            }
+        }
+        val frames = System.getenv("ENTRANCE_FRAMES")?.toInt() ?: 9
+        val all = looks + Triple("picture", AppConfig(themeStyle = "ANIME_HERO", themeHero = "STAR_MAGE"), true)
+        all.filter { it.first in only }.forEach { chosen ->
+            for (frame in 0..frames) {
+                compose.runOnUiThread {
+                    look.value = chosen
+                    progress.floatValue = frame / frames.toFloat()
+                    androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                }
+                compose.mainClock.advanceTimeBy(if (frame == 0) 1_500 else 16)
+                save("y1_${chosen.first}_%04d".format(frame * 1000 / frames))
+            }
+        }
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-mdpi")
+    fun y1_entrances_a() = entrances(listOf("vice", "fire", "water", "earth", "air"))
+
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-mdpi")
+    fun y1_entrances_b() = entrances(listOf("ronin", "mage", "kitsune", "picture"))
+
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-mdpi")
+    fun y1_entrances_light() =
+        entrances(listOf("vice_light", "fire_light", "water_light", "earth_light", "air_light", "ronin_light", "mage_light", "kitsune_light"))
+
     @Test @Config(sdk = [35], qualifiers = "w400dp-h880dp-xhdpi")
     fun x1_themes_main() {
         val vm = vm()

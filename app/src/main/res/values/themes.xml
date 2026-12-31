@@ -33,4 +33,43 @@
     <style name="Theme.ForgeGen.Starting.Route6">
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_anvil_animated_6</item>
     </style>
+
+    <!-- The splashes of the themes (3.14.0, tools/splash/gen_theme_splash.py); MainActivity names the chosen theme's one
+         for the next start. The app goes on from the same ground with its curtain (ui/theme/Entrance.kt). -->
+    <style name="Theme.ForgeGen.Starting.Vice">
+        <item name="windowSplashScreenBackground">@color/splash_vice</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_vice</item>
+    </style>
+    <style name="Theme.ForgeGen.Starting.Fire">
+        <item name="windowSplashScreenBackground">@color/splash_fire</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_fire</item>
+    </style>
+    <style name="Theme.ForgeGen.Starting.Water">
+        <item name="windowSplashScreenBackground">@color/splash_water</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_water</item>
+    </style>
+    <style name="Theme.ForgeGen.Starting.Earth">
+        <item name="windowSplashScreenBackground">@color/splash_earth</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_earth</item>
+    </style>
+    <style name="Theme.ForgeGen.Starting.Air">
+        <item name="windowSplashScreenBackground">@color/splash_air</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_air</item>
+    </style>
+    <style name="Theme.ForgeGen.Starting.Ronin">
+        <item name="windowSplashScreenBackground">@color/splash_ronin</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_ronin</item>
+    </style>
+    <style name="Theme.ForgeGen.Starting.StarMage">
+        <item name="windowSplashScreenBackground">@color/splash_star_mage</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_star_mage</item>
+    </style>
+    <style name="Theme.ForgeGen.Starting.Kitsune">
+        <item name="windowSplashScreenBackground">@color/splash_kitsune</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_kitsune</item>
+    </style>
+    <style name="Theme.ForgeGen.Starting.Picture">
+        <item name="windowSplashScreenBackground">@color/splash_picture</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_picture</item>
+    </style>
 </resources>

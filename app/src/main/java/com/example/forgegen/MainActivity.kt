@@ -49,6 +49,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -322,30 +323,50 @@ class MainActivity : ComponentActivity() {
     // How far the screen is revealed from the middle when the splash leaves (1 = all of it).
     private val reveal = Animatable(1f)
 
+    // A theme's own way onto the main screen (3.14.0): its curtain while it opens, 0 (closed) to 1, and which one.
+    private val curtain = Animatable(1f)
+    private var curtainOf by mutableStateOf<ThemeEntrance?>(null)
+
+    private fun entranceNow() = viewModel.config.value.entrance(hasPicture = ThemePicture.version(this).value != 0L)
+
     /**
-     * The splash leaves: the anvil grows and fades while the main screen opens in a circle from the middle. The
-     * screen is hidden first (under the splash, so nothing flashes) and revealed while the splash fades out.
+     * The splash leaves: the anvil grows and fades while the main screen opens in a circle from the middle, or in the
+     * chosen theme's own way (EntranceCurtain). The screen is hidden first (under the splash, so nothing flashes) and
+     * revealed while the splash fades out.
      */
     private fun playSplashExit(provider: SplashScreenViewProvider) {
+        val entrance = entranceNow()
+        val themed = entrance != ThemeEntrance.FORGE
         // AndroidUiDispatcher.Main brings Compose's frame clock, which animateTo needs: on the plain main dispatcher it
         // threw and closed the app as soon as the splash left (2.0.0). Whatever happens, the screen ends up fully shown.
         lifecycleScope.launch(AndroidUiDispatcher.Main) {
             try {
-                reveal.snapTo(0f)
-                reveal.animateTo(1f, tween(durationMillis = 650, easing = FastOutSlowInEasing))
+                if (themed) {
+                    curtain.snapTo(0f)
+                    curtainOf = entrance
+                    curtain.animateTo(1f, tween(entrance.openMs, easing = LinearEasing)) // each curtain has its own timing
+                } else {
+                    reveal.snapTo(0f)
+                    reveal.animateTo(1f, tween(entrance.openMs, easing = FastOutSlowInEasing))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 android.util.Log.w("MainActivity", "The reveal animation failed", e)
             } finally {
-                withContext(NonCancellable) { reveal.snapTo(1f) }
+                curtainOf = null
+                withContext(NonCancellable) {
+                    reveal.snapTo(1f)
+                    curtain.snapTo(1f)
+                }
             }
         }
+        val grown = if (themed) 1.25f else 1.8f // the themes' drawings fade almost where they are: the curtain moves
         try {
             provider.iconView
                 .animate()
-                .scaleX(1.8f)
-                .scaleY(1.8f)
+                .scaleX(grown)
+                .scaleY(grown)
                 .alpha(0f)
                 .setDuration(320)
                 .setInterpolator(AccelerateInterpolator())
@@ -363,19 +384,23 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * The sparks of the splash take another route at the next start (2.3.0-3). The system plays the splash before the
-     * app runs, from the animated drawable its theme names, so it cannot be random itself: the next start's theme is
-     * picked now, never the same route twice in a row.
+     * The system plays the splash before the app runs, from the animated drawable its theme names, so the next start's
+     * one is named now: the chosen theme's (3.14.0), or for the app's own look the anvil, whose sparks take another
+     * route each time, never the same twice in a row (2.3.0-3).
      */
-    private fun pickNextSplashRoute() {
+    private fun nameNextSplash(entrance: ThemeEntrance) {
         try {
+            splashTheme(entrance)?.let {
+                splashScreen.setSplashScreenTheme(it)
+                return
+            }
             val prefs = getSharedPreferences("ui", MODE_PRIVATE)
             val last = prefs.getInt("splash_route", -1)
             val next = SPLASH_ROUTE_THEMES.indices.filter { it != last }.random()
             splashScreen.setSplashScreenTheme(SPLASH_ROUTE_THEMES[next])
             prefs.edit().putInt("splash_route", next).apply()
         } catch (e: Exception) {
-            android.util.Log.w("MainActivity", "Could not pick the next splash route", e)
+            android.util.Log.w("MainActivity", "Could not name the next splash", e)
         }
     }
 
@@ -476,7 +501,6 @@ class MainActivity : ComponentActivity() {
         splash.setOnExitAnimationListener { provider -> playSplashExit(provider) }
 
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) pickNextSplashRoute()
         ForgeSettingsManager.applyCachedThemeMode(this)
         lifecycleScope.launch { viewModel.initializeApp() }
 
@@ -627,6 +651,9 @@ class MainActivity : ComponentActivity() {
                     config.themeColorsFromPicture,
                     pictureVersion != 0L,
                 ) { forgeStyle(config, darkTheme, hasPicture = pictureVersion != 0L) }
+            // The next start opens in the theme chosen now, also when it is changed in the settings.
+            val entrance = config.entrance(hasPicture = pictureVersion != 0L)
+            LaunchedEffect(isStarted, entrance) { if (isStarted) nameNextSplash(entrance) }
             val defaultTypography = remember { forgeTypography() }
             val defaultShapes = remember { forgeShapes() }
 
@@ -850,6 +877,16 @@ class MainActivity : ComponentActivity() {
                         ) {
                             AppLockScreen(onUnlock = requestUnlock)
                         }
+                    }
+
+                    // The chosen theme's curtain, opening onto all of this right after the splash (3.14.0).
+                    curtainOf?.let { opening ->
+                        EntranceCurtain(
+                            opening,
+                            darkTheme,
+                            style.colors.primary to style.colors.secondary,
+                            Modifier.zIndex(200f),
+                        ) { curtain.value }
                     }
                 }
             }
