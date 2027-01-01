@@ -8,7 +8,7 @@
 - **AnimeHero:** the Ronin cuts the red sun in two, the Star Mage draws a magic circle and opens a star, and the Kitsune's foxfires light a mask before the shrine's doors slide open. My Picture opens with a comic's speed lines in your picture's colors.
 
 ### Fixed
-- **The main screen no longer flashes up** for a moment between the splash and its opening animation, also in the plain Forge theme.
+- **Slow phones:** the main screen no longer flashes up for a moment before its opening animation, and a slow start no longer swallows the animation, also in the plain Forge theme.
 
 ## 3.13.0
 **Feature** · three new themes: Vice, Elemental and AnimeHero, and later updates that run at full speed at once

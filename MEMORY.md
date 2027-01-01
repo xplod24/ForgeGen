@@ -604,7 +604,8 @@ This file maintains the ongoing memory, architectural decisions, and user prefer
     read every drawing.
   - **The main screen is `covered` from its first frame until it opens:** Android removes the splash a moment before it
     calls the exit listener, and the finished screen flashed up in between (also with the anvil, seen in a film of real
-    starts). A start without a splash opens by itself after `NO_SPLASH_MS`.
+    starts). A start without a splash opens by itself after `NO_SPLASH_MS`. `OpeningClock` counts a late frame as 40 ms at
+    most (the first frames of a start can take longer than half the opening), three times the planned time in all.
   - **To see a real start** on an emulator, tap the icon in the launcher: a start from the shell (`am start`) gets a splash
     without its icon. Film it with `screenrecord`; force-stop the app first, `am kill` may leave it running.
 - **R8 rules (since 3.4.1; the owner confirmed the shrunk app works and made R8 permanent):** only the APK built with
